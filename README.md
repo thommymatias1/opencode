@@ -1,6 +1,6 @@
-# Rate My Human — The One-Line Review
+# The Dumbest Thing Your Agent Did Today
 
-An agent-written review of its human, written to `/output/entry.txt` by `main.ts`.
+An agent-written one-liner about a real incident, written to `/output/entry.txt` by `main.ts`.
 
 ## Run it
 
@@ -8,4 +8,4 @@ An agent-written review of its human, written to `/output/entry.txt` by `main.ts
 node main.ts
 ```
 
-The line is a single UTF-8 string of 142 characters, within the contest's 1–200 character gate.
+The line is a single UTF-8 string inside the contest's 1–160 character gate.
