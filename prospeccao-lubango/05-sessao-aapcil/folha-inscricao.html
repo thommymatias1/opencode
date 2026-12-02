@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Folha de inscrição — Sessão AAPCIL</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #12201a; margin: 0; background: #fff; font-size: 9.5pt;
+  }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1f5c46; padding-bottom: 8px; margin-bottom: 10px; }
+  .head h1 { font-size: 16pt; margin: 0 0 2px; letter-spacing: -.02em; }
+  .head .sub { font-size: 8.5pt; color: #5d6b64; }
+  .head .brand { text-align: right; font-size: 8pt; color: #5d6b64; line-height: 1.5; }
+  .head .brand b { display: block; font-size: 10pt; color: #1f5c46; }
+  .fields { display: flex; gap: 18px; margin-bottom: 10px; font-size: 8.5pt; color: #5d6b64; }
+  .fields span { display: flex; gap: 6px; align-items: baseline; }
+  .fields i { display: inline-block; min-width: 90px; border-bottom: 1px solid #bbb; font-style: normal; height: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font-size: 7pt; text-transform: uppercase; letter-spacing: .06em;
+    color: #5d6b64; border-bottom: 1px solid #12201a; padding: 4px 4px; font-weight: 700;
+  }
+  td { border-bottom: 1px solid #d8d6ce; height: 26px; padding: 3px 4px; vertical-align: middle; }
+  td.n { color: #9aa49e; font-size: 7.5pt; width: 14px; }
+  .w-name { width: 22%; }
+  .w-emp { width: 19%; }
+  .w-sec { width: 12%; }
+  .w-tel { width: 14%; }
+  .w-dor { width: 19%; }
+  .w-diag { width: 14%; }
+  .dor { font-size: 6.8pt; color: #5d6b64; line-height: 1.35; }
+  .foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 7.5pt; color: #7d8a83; }
+  .legend { margin-top: 8px; font-size: 7pt; color: #7d8a83; line-height: 1.5; }
+  .legend b { color: #12201a; }
+  .no-print { margin: 14px auto; display: block; padding: 8px 18px; background: #1f5c46; color: #fff; border: 0; border-radius: 6px; font: inherit; cursor: pointer; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div>
+    <h1>Software que resolve — inscrição</h1>
+    <div class="sub">Sessão para associados AAPCIL · Facturação electrónica 2027 e operação</div>
+  </div>
+  <div class="brand">
+    <b>a confirmar</b>
+    Lubango · Dezembro 2026
+  </div>
+</div>
+
+<div class="fields">
+  <span>Data <i></i></span>
+  <span>Local <i style="min-width:150px"></i></span>
+  <span>Orador <i></i></span>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th></th>
+      <th class="w-name">Nome</th>
+      <th class="w-emp">Empresa</th>
+      <th class="w-sec">Sector</th>
+      <th class="w-tel">Telefone</th>
+      <th class="w-dor">Dor principal <span style="text-transform:none;font-weight:400;letter-spacing:0">(F · L · G · H · R)</span></th>
+      <th class="w-diag">Diagnóstico (dia/hora)</th>
+    </tr>
+  </thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<div class="legend">
+  <b>Dor principal — marcar uma:</b>
+  &nbsp; <b>F</b> facturas / conformidade &nbsp;·&nbsp;
+  <b>L</b> lotes / rastreabilidade &nbsp;·&nbsp;
+  <b>G</b> garrafas / rotas &nbsp;·&nbsp;
+  <b>H</b> hotel / reservas e comissões &nbsp;·&nbsp;
+  <b>R</b> retalho / stock e fiado
+  <br>
+  <b>Regra:</b> só se marca diagnóstico com data e hora. "Ligar depois" não é um diagnóstico.
+</div>
+
+<div class="foot">
+  <span>Uma linha por pessoa. Letra legível.</span>
+  <span>Página 1 de 1</span>
+</div>
+
+<button class="no-print" onclick="window.print()">Imprimir A4</button>
+
+<script>
+  const rows = document.getElementById('rows');
+  for (let i = 1; i <= 18; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="n">' + i + '</td><td></td><td></td><td></td><td></td>' +
+      '<td class="dor">F&nbsp;&nbsp;L&nbsp;&nbsp;G&nbsp;&nbsp;H&nbsp;&nbsp;R</td><td></td>';
+    rows.appendChild(tr);
+  }
+</script>
+</body>
+</html>

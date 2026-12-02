@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMS Hotel — Reservas e Canais</title>
+<style>
+/* ============================================================
+   Sistema de design — demos de produto
+   Sem dependências. Funciona offline, em file://
+   ============================================================ */
+
+:root {
+  --bg: #f5f5f2;
+  --surface: #ffffff;
+  --surface-2: #fafaf7;
+  --border: #e4e4dd;
+  --border-strong: #d2d2c9;
+  --text: #191916;
+  --muted: #6c6c64;
+  --faint: #9b9b92;
+  --accent: #1f5c46;
+  --accent-soft: #e7f0eb;
+  --accent-line: #cfe2d8;
+  --danger: #a8271f;
+  --danger-soft: #fbeceb;
+  --warn: #7d5400;
+  --warn-soft: #fcf2dd;
+  --ok: #1c6438;
+  --ok-soft: #e8f4ed;
+  --info: #1e4b74;
+  --info-soft: #e8f0f7;
+  --shadow: 0 1px 2px rgba(25, 25, 15, .04), 0 10px 28px -14px rgba(25, 25, 15, .22);
+  --radius: 10px;
+  --side: #101a15;
+  --side-2: #17241d;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+/* ---------------- shell ---------------- */
+
+.app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+
+.side {
+  background: var(--side);
+  color: #dfe9e2;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+
+.brand .mark {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  display: grid; place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: .02em;
+  flex: none;
+}
+
+.brand b { font-size: 13.5px; letter-spacing: .01em; display: block; }
+.brand span { font-size: 11px; color: #8fa398; display: block; margin-top: 1px; }
+
+.nav { padding: 10px 8px; display: flex; flex-direction: column; gap: 1px; }
+
+.nav a {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: #b9c9c0;
+  text-decoration: none;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.nav a:hover { background: rgba(255, 255, 255, .05); color: #eaf2ec; }
+.nav a.active { background: rgba(255, 255, 255, .1); color: #fff; font-weight: 600; }
+.nav a .ic { width: 15px; text-align: center; opacity: .8; font-size: 13px; }
+.nav .group { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: #6f8479; padding: 14px 10px 5px; }
+
+.side-foot {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  font-size: 11px;
+  color: #7f948a;
+}
+.side-foot a { color: #a9c1b4; text-decoration: none; }
+.side-foot a:hover { text-decoration: underline; }
+
+.main { min-width: 0; display: flex; flex-direction: column; }
+
+.topbar {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; padding: 20px 26px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+.topbar h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; }
+.topbar .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.topbar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.content { padding: 22px 26px 60px; max-width: 1240px; }
+
+/* ---------------- grid ---------------- */
+
+.grid { display: grid; gap: 14px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.span2 { grid-column: span 2; }
+
+/* ---------------- card ---------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.card-h h2 { font-size: 13px; margin: 0; letter-spacing: .01em; }
+.card-h .hint { font-size: 11.5px; color: var(--faint); }
+.card-b { padding: 16px; }
+.card-b.flush { padding: 0; }
+
+/* ---------------- stats ---------------- */
+
+.stat { padding: 14px 16px; }
+.stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); }
+.stat .v { font-size: 24px; font-weight: 680; letter-spacing: -.02em; margin-top: 5px; font-variant-numeric: tabular-nums; }
+.stat .d { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.stat .d.up { color: var(--ok); }
+.stat .d.down { color: var(--danger); }
+.stat.accent { background: linear-gradient(180deg, var(--accent-soft), #fff 70%); }
+
+/* ---------------- table ---------------- */
+
+.tw { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+th {
+  text-align: left; font-weight: 600; font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--faint);
+  padding: 9px 14px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  background: var(--surface-2);
+}
+td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--surface-2); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 11.8px; letter-spacing: -.01em; }
+
+/* ---------------- badges ---------------- */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.pend { background: var(--warn-soft); color: var(--warn); }
+.badge.err { background: var(--danger-soft); color: var(--danger); }
+.badge.info { background: var(--info-soft); color: var(--info); }
+.badge.neutral { background: #efefeb; color: var(--muted); }
+.badge.plain::before { display: none; }
+
+/* ---------------- buttons ---------------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 12px; border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text);
+  font: inherit; font-size: 12.5px; font-weight: 550;
+  cursor: pointer; white-space: nowrap;
+  transition: background .12s, border-color .12s, transform .04s;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--faint); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { background: #ecece7; color: var(--text); }
+.btn.sm { padding: 4px 9px; font-size: 11.5px; }
+.btn.danger { color: var(--danger); border-color: #e6c9c6; }
+.btn.danger:hover { background: var(--danger-soft); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------------- forms ---------------- */
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.field .hint { font-size: 11px; color: var(--faint); }
+input, select, textarea {
+  font: inherit; font-size: 13px;
+  padding: 7px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: #fff; color: var(--text);
+  width: 100%;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+input[readonly] { background: var(--surface-2); color: var(--muted); }
+.form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.form-row > * { flex: 1 1 140px; }
+hr.sep { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+
+/* ---------------- misc ---------------- */
+
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 12.5px; }
+.kv dt { color: var(--faint); }
+.kv dd { margin: 0; font-weight: 550; }
+
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.small { font-size: 11.5px; }
+.right { text-align: right; }
+.center { text-align: center; }
+.nowrap { white-space: nowrap; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.grow { flex: 1; }
+
+.empty { padding: 34px 16px; text-align: center; color: var(--faint); font-size: 12.5px; }
+
+.pill {
+  display: inline-block; padding: 1px 7px; border-radius: 5px;
+  background: #efefeb; color: var(--muted); font-size: 10.5px; font-weight: 600;
+}
+
+.bar { height: 6px; background: #e9e9e3; border-radius: 999px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+.note {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 10px 13px; border-radius: 0 7px 7px 0;
+  font-size: 12.5px; color: #234;
+}
+.note.warn { border-color: var(--warn); background: var(--warn-soft); color: #5a4100; }
+.note.danger { border-color: var(--danger); background: var(--danger-soft); color: #6b1d18; }
+
+/* ---------------- tabs ---------------- */
+
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+.tabs button {
+  border: 0; background: transparent; font: inherit; font-size: 12.5px; font-weight: 550;
+  color: var(--muted); padding: 8px 12px; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ---------------- timeline ---------------- */
+
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+.tl-item { position: relative; padding: 0 0 16px; }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-item::before {
+  content: ""; position: absolute; left: -22px; top: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--border-strong);
+}
+.tl-item.done::before { background: var(--accent); border-color: var(--accent); }
+.tl-item.blocked::before { background: var(--danger); border-color: var(--danger); }
+.tl-item .t { font-size: 12.5px; font-weight: 620; }
+.tl-item .m { font-size: 11.5px; color: var(--muted); }
+
+/* ---------------- modal ---------------- */
+
+.modal {
+  position: fixed; inset: 0; background: rgba(20, 26, 22, .5);
+  display: none; align-items: flex-start; justify-content: center;
+  padding: 40px 16px; z-index: 100; overflow: auto;
+  backdrop-filter: blur(2px);
+}
+.modal.open { display: flex; }
+.modal-card {
+  background: var(--surface); border-radius: 12px; width: 100%; max-width: 640px;
+  box-shadow: 0 24px 70px -20px rgba(0, 0, 0, .5);
+  animation: pop .13s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.995); } }
+.modal-h { display: flex; justify-content: space-between; align-items: center; padding: 15px 18px; border-bottom: 1px solid var(--border); }
+.modal-h h3 { margin: 0; font-size: 14px; }
+.modal-b { padding: 18px; }
+.modal-f { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 18px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 12px 12px; }
+.x { border: 0; background: transparent; font-size: 18px; line-height: 1; color: var(--faint); cursor: pointer; padding: 4px; }
+.x:hover { color: var(--text); }
+
+/* ---------------- toast ---------------- */
+
+.toast-wrap { position: fixed; right: 18px; bottom: 18px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: #14211a; color: #eaf3ed; padding: 10px 14px; border-radius: 8px;
+  font-size: 12.5px; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5);
+  animation: slide .18s ease-out;
+}
+@keyframes slide { from { opacity: 0; transform: translateX(12px); } }
+
+/* ---------------- presentation mode ---------------- */
+
+body.present .side { display: none; }
+body.present .app { grid-template-columns: 1fr; }
+body.present .content { max-width: 1080px; margin: 0 auto; }
+
+/* ---------------- responsive ---------------- */
+
+@media (max-width: 980px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; flex-direction: row; align-items: center; overflow-x: auto; }
+  .brand { border-bottom: 0; border-right: 1px solid rgba(255,255,255,.07); }
+  .nav { flex-direction: row; padding: 6px; }
+  .nav .group { display: none; }
+  .side-foot { display: none; }
+  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: 1fr; }
+  .g2 { grid-template-columns: 1fr; }
+  .content { padding: 16px; }
+  .topbar { padding: 14px 16px; }
+}
+
+/* ---------------- print ---------------- */
+
+@media print {
+  body { background: #fff; font-size: 11px; }
+  .side, .topbar .actions, .no-print, .tabs { display: none !important; }
+  .app { display: block; }
+  .content { padding: 0; max-width: none; }
+  .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+  .modal { position: static; display: block; background: none; padding: 0; }
+  .modal-card { box-shadow: none; max-width: none; }
+}
+
+</style>
+<style>
+  :root { --accent: #1e4b74; --accent-soft: #e8eff6; --accent-line: #cfdde9; --side: #0f1b26; }
+  .cal { display: grid; grid-template-columns: 132px repeat(14, minmax(30px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font-size: 11px; }
+  .cal > div { background: #fff; padding: 6px 4px; min-height: 30px; }
+  .cal .ch { background: var(--surface-2); font-weight: 600; font-size: 10px; color: var(--faint); text-align: center; text-transform: uppercase; letter-spacing: .04em; }
+  .cal .rh { background: var(--surface-2); font-weight: 600; font-size: 11px; display: flex; align-items: center; gap: 5px; }
+  .cal .rh .t { font-weight: 400; color: var(--faint); font-size: 9.5px; }
+  .cal .d { text-align: center; color: var(--muted); }
+  .cal .d.today { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .cal .cell { text-align: center; font-size: 9.5px; color: #fff; font-weight: 600; cursor: default; }
+  .cal .cell.direct { background: #2f7d4f; }
+  .cal .cell.ota { background: #3a6ea8; }
+  .cal .cell.ota2 { background: #7a5aa8; }
+  .cal .cell.free { background: #fff; }
+  .chbar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; }
+  .chbar span { display: grid; place-items: center; font-size: 10.5px; color: #fff; font-weight: 600; }
+  @media (max-width: 900px) { .cal { grid-template-columns: 96px repeat(7, 1fr); } .cal .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">PMS</div>
+      <div><b>PMS Hotel</b><span>Reservas e canais</span></div>
+    </div>
+    <nav class="nav">
+      <a data-view="resumo" data-title="Resumo" data-sub="Ocupação, receita e comissões">
+        <span class="ic">◧</span> Resumo
+      </a>
+      <a data-view="calendario" data-title="Calendário" data-sub="Quartos e reservas dos próximos 14 dias">
+        <span class="ic">▦</span> Calendário
+      </a>
+      <a data-view="reservas" data-title="Reservas" data-sub="Chegadas, estadias e partidas">
+        <span class="ic">▤</span> Reservas
+      </a>
+      <a data-view="nova" data-title="Nova reserva" data-sub="Registar uma estadia num só ecrã">
+        <span class="ic">＋</span> Nova reserva
+      </a>
+      <a href="index.html"><span class="ic">↩</span> Todos os produtos</a>
+    </nav>
+    <div class="side-foot">
+      Demonstração comercial · dados fictícios<br>
+      <a href="#" onclick="resetDemo();return false">Reiniciar demonstração</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Resumo</h1>
+        <div class="sub" id="page-sub">Ocupação, receita e comissões</div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost sm" onclick="togglePresent()">Modo apresentação</button>
+        <button class="btn sm" onclick="openModal('sheet')">Ficha do produto</button>
+        <button class="btn primary sm" onclick="go('nova')">＋ Nova reserva</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ RESUMO ============ -->
+      <section data-panel="resumo">
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="card stat accent"><div class="k">Ocupação hoje</div><div class="v" id="s-occ">—</div><div class="d" id="s-occ-d">—</div></div>
+          <div class="card stat"><div class="k">ADR</div><div class="v" id="s-adr">—</div><div class="d">tarifa média por quarto ocupado</div></div>
+          <div class="card stat"><div class="k">RevPAR</div><div class="v" id="s-rev">—</div><div class="d">receita por quarto disponível</div></div>
+          <div class="card stat"><div class="k">Comissões do mês</div><div class="v" id="s-com" style="color:var(--danger)">—</div><div class="d" id="s-com-d">canais online</div></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Receita por canal</h2><span class="hint">mês corrente</span></div>
+            <div class="card-b stack" id="channels"></div>
+          </div>
+          <div class="stack">
+            <div class="note">
+              <b>O número que abre a conversa.</b> Quanto é que o hotel pagou de comissão às plataformas
+              este ano? É dinheiro que sai todos os meses e que uma reserva directa não custa.
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>Movimento de hoje</h2></div>
+              <div class="card-b">
+                <dl class="kv">
+                  <dt>Chegadas</dt><dd id="m-in">—</dd>
+                  <dt>Partidas</dt><dd id="m-out">—</dd>
+                  <dt>Hóspedes na casa</dt><dd id="m-stay">—</dd>
+                  <dt>Quartos disponíveis</dt><dd id="m-free">—</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CALENDÁRIO ============ -->
+      <section data-panel="calendario" style="display:none">
+        <div class="card">
+          <div class="card-h">
+            <h2>Ocupação — 14 dias</h2>
+            <div class="row small">
+              <span class="badge plain" style="background:#2f7d4f;color:#fff">Direto</span>
+              <span class="badge plain" style="background:#3a6ea8;color:#fff">Booking</span>
+              <span class="badge plain" style="background:#7a5aa8;color:#fff">Expedia</span>
+            </div>
+          </div>
+          <div class="card-b" style="overflow-x:auto">
+            <div class="cal" id="cal"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ RESERVAS ============ -->
+      <section data-panel="reservas" style="display:none">
+        <div class="card">
+          <div class="card-h">
+            <h2>Reservas</h2>
+            <div class="row">
+              <input id="q" placeholder="Hóspede ou quarto…" style="width:200px" oninput="renderReservas()">
+              <select id="fch" style="width:150px" onchange="renderReservas()">
+                <option value="">Todos os canais</option>
+                <option>Direto</option><option>Booking</option><option>Expedia</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-b flush tw">
+            <table>
+              <thead><tr><th>Hóspede</th><th>Quarto</th><th>Entrada</th><th>Saída</th><th class="num">Noites</th><th>Canal</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="all-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ NOVA ============ -->
+      <section data-panel="nova" style="display:none">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Nova reserva</h2><span class="hint" id="n-nights">—</span></div>
+            <div class="card-b stack">
+              <div class="field"><label>Hóspede</label><input id="n-guest" placeholder="Nome do hóspede" value="Sr. Manuel Katchipala"></div>
+              <div class="form-row">
+                <div class="field"><label>Quarto</label><select id="n-room"></select></div>
+                <div class="field"><label>Canal</label>
+                  <select id="n-ch"><option>Direto</option><option>WhatsApp</option><option>Booking</option><option>Expedia</option></select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field"><label>Entrada</label><input type="date" id="n-in" onchange="calcNova()"></div>
+                <div class="field"><label>Saída</label><input type="date" id="n-out" onchange="calcNova()"></div>
+              </div>
+              <div class="form-row">
+                <div class="field"><label>Tarifa / noite (Kz)</label><input type="number" id="n-rate" step="1000" onchange="calcNova()"></div>
+                <div class="field"><label>Hóspedes</label><input type="number" id="n-pax" value="2" min="1" max="4"></div>
+              </div>
+              <hr class="sep">
+              <div class="totals" style="display:grid;grid-template-columns:1fr auto;gap:5px 18px;font-size:13px">
+                <span class="muted">Noites</span><span class="right" id="t-n">—</span>
+                <span class="muted">Subtotal</span><span class="right" id="t-sub">—</span>
+                <span class="muted">Comissão do canal</span><span class="right" id="t-com">—</span>
+                <span class="grand" style="border-top:1px solid var(--border);padding-top:7px;font-weight:700">Receita líquida</span>
+                <span class="right grand" id="t-net" style="border-top:1px solid var(--border);padding-top:7px;font-weight:700">—</span>
+              </div>
+              <div class="row" style="justify-content:flex-end;margin-top:6px">
+                <button class="btn" onclick="go('reservas')">Cancelar</button>
+                <button class="btn primary" onclick="criarReserva()">Confirmar reserva</button>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-h"><h2>Disponibilidade</h2><span class="hint" id="avail-hint">—</span></div>
+              <div class="card-b" id="avail"></div>
+            </div>
+            <div class="note">
+              <b>Sem overbooking.</b> Ao escolher as datas, o sistema mostra os quartos livres e impede
+              a dupla reserva — o erro que custa uma noite grátis e uma crítica pública.
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="modal" id="sheet">
+  <div class="modal-card">
+    <div class="modal-h"><h3>PMS Hotel — ficha do produto</h3><button class="x" data-close="sheet">×</button></div>
+    <div class="modal-b">
+      <h4 style="margin:0 0 4px;font-size:15px">Reservas, recepção e canais num só lugar.</h4>
+      <p class="small muted" style="margin-top:0">Calendário de ocupação, check-in/out, folio, restaurante e comissões de canais.</p>
+      <table style="margin:10px 0">
+        <thead><tr><th>Módulo</th><th>Âmbito</th></tr></thead>
+        <tbody>
+          <tr><td><b>Reservas</b></td><td>Calendário, disponibilidade, overbooking bloqueado</td></tr>
+          <tr><td><b>Recepção</b></td><td>Check-in/out, folio, consumos, facturação</td></tr>
+          <tr><td><b>Canais</b></td><td>Direto vs. OTA, comissões, reserva directa</td></tr>
+          <tr><td><b>Restaurante</b></td><td>POS, carregamento no quarto, fecho de caixa</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin:10px 0"><b>Métrica de sucesso:</b> reduzir a comissão paga a plataformas em 20% no primeiro ano, aumentando a reserva directa.</div>
+      <p class="small" style="margin-bottom:4px"><b>Instalação indicativa:</b> 1,2 M Kz + 140.000 Kz/mês. 15 dias úteis.</p>
+      <p class="small muted" style="margin:0"><b>Não inclui:</b> channel manager com integração automática às OTAs (fase 2), contabilidade, RH.</p>
+    </div>
+    <div class="modal-f"><button class="btn no-print" data-close="sheet">Fechar</button><button class="btn no-print" onclick="window.print()">Imprimir</button></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Helpers partilhados — demos de produto
+   Sem dependências.
+   ============================================================ */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+/* ---------- persistência local ---------- */
+
+function store(key, fallback) {
+  let data;
+  try {
+    data = JSON.parse(localStorage.getItem(key));
+  } catch (e) {
+    data = null;
+  }
+  if (!data || typeof data !== 'object') data = structuredClone(fallback);
+  return {
+    get all() { return data; },
+    set(v) { data = v; save(); return data; },
+    save() { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {} },
+    reset() { data = structuredClone(fallback); save(); return data; }
+  };
+}
+
+/* ---------- formatação ---------- */
+
+const fmt = {
+  kz(n) {
+    const v = Number(n) || 0;
+    return v.toLocaleString('pt-PT', { maximumFractionDigits: 0 }) + ' Kz';
+  },
+  num(n, d = 0) {
+    return (Number(n) || 0).toLocaleString('pt-PT', {
+      minimumFractionDigits: d, maximumFractionDigits: d
+    });
+  },
+  date(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T00:00:00Z');
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString('pt-PT', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
+  },
+  short(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T00:00:00Z');
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString('pt-PT', { timeZone: 'UTC', day: '2-digit', month: '2-digit' });
+  },
+  addDays(iso, n) {
+    const d = new Date(iso + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  },
+  today() {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+};
+
+/* ---------- ids ---------- */
+
+let _seq = Date.now() % 100000;
+function uid(prefix = '') {
+  _seq += 1;
+  return prefix + String(_seq).slice(-6);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+/* ---------- toast ---------- */
+
+function toast(msg, ms = 2600) {
+  let wrap = $('.toast-wrap');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = 'toast-wrap';
+    document.body.appendChild(wrap);
+  }
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = 'opacity .25s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 260);
+  }, ms);
+}
+
+/* ---------- modais ---------- */
+
+function openModal(id) {
+  const m = typeof id === 'string' ? document.getElementById(id) : id;
+  if (m) m.classList.add('open');
+}
+function closeModal(id) {
+  const m = typeof id === 'string' ? document.getElementById(id) : id;
+  if (m) m.classList.remove('open');
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-close]');
+  if (t) closeModal(t.getAttribute('data-close') || t.closest('.modal'));
+  if (e.target.classList.contains('modal')) e.target.classList.remove('open');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') $$('.modal.open').forEach(m => m.classList.remove('open'));
+});
+
+/* ---------- navegação de vistas ---------- */
+
+function setupViews() {
+  const links = $$('.nav a[data-view]');
+  const views = $$('[data-panel]');
+  function show(name) {
+    views.forEach(v => {
+      v.style.display = v.getAttribute('data-panel') === name ? '' : 'none';
+    });
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('data-view') === name));
+    const active = links.find(a => a.getAttribute('data-view') === name);
+    if (active) {
+      const title = active.getAttribute('data-title') || active.textContent.trim();
+      const h = $('#page-title');
+      if (h) h.textContent = title;
+      const s = active.getAttribute('data-sub');
+      const sub = $('#page-sub');
+      if (sub && s) sub.textContent = s;
+    }
+    window.scrollTo({ top: 0 });
+    document.dispatchEvent(new CustomEvent('viewchange', { detail: name }));
+  }
+  links.forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    show(a.getAttribute('data-view'));
+  }));
+  const first = links[0];
+  if (first) show(first.getAttribute('data-view'));
+  return show;
+}
+
+/* ---------- modo apresentação ---------- */
+
+function togglePresent() {
+  document.body.classList.toggle('present');
+  const on = document.body.classList.contains('present');
+  toast(on ? 'Modo apresentação (Esc para sair)' : 'Modo normal');
+}
+
+/* ---------- exportação ---------- */
+
+function downloadJSON(name, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function downloadCSV(name, rows, sep = ';') {
+  const body = rows.map(r => r.map(c => {
+    const s = String(c ?? '');
+    return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(sep)).join('\r\n');
+  const blob = new Blob(['\uFEFF' + body], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- código visual (não é QR real — é um código de lote) ---------- */
+
+function lotCodeSVG(code, size = 96) {
+  let h = 2166136261;
+  for (let i = 0; i < code.length; i++) {
+    h ^= code.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const n = 11, cell = size / n, cells = [];
+  let x = h >>> 0;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      x ^= x << 13; x ^= x >>> 17; x ^= x << 5; x >>>= 0;
+      if (x % 100 < 45) cells.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}"/>`);
+    }
+  }
+  // marcadores de canto, para parecer um código legível
+  const m = cell * 3;
+  const finder = (px, py) => `<rect x="${px}" y="${py}" width="${m}" height="${m}" fill="none" stroke="#000" stroke-width="${cell}"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Código de lote ${esc(code)}">
+    <rect width="${size}" height="${size}" fill="#fff"/>
+    <g fill="#111">${cells.join('')}</g>
+    ${finder(0, 0)}${finder(size - m, 0)}${finder(0, size - m)}
+  </svg>`;
+}
+
+/* ---------- data de hoje legível ---------- */
+
+function todayLong() {
+  return new Date().toLocaleDateString('pt-PT', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+}
+
+</script>
+<script>
+/* ================= estado ================= */
+
+const ROOMS = [
+  { n:'101', t:'Standard', rate:45000 }, { n:'102', t:'Standard', rate:45000 },
+  { n:'103', t:'Duplo', rate:60000 },    { n:'201', t:'Duplo', rate:60000 },
+  { n:'202', t:'Suite', rate:95000 },    { n:'203', t:'Suite', rate:95000 },
+  { n:'204', t:'Familiar', rate:120000 },{ n:'301', t:'Presidencial', rate:210000 }
+];
+
+const COMM = { 'Direto': 0, 'WhatsApp': 0, 'Booking': 0.15, 'Expedia': 0.18 };
+
+function seed() {
+  const t = fmt.today();
+  return {
+    bookings: [
+      { id:'b1', guest:'Sr. Manuel Katchipala', room:'202', in:fmt.addDays(t,-1), out:fmt.addDays(t,3), ch:'Direto', rate:95000, pax:2, status:'hospedado' },
+      { id:'b2', guest:'Dra. Ana Sebastião', room:'101', in:t, out:fmt.addDays(t,2), ch:'Booking', rate:45000, pax:1, status:'reservado' },
+      { id:'b3', guest:'Grupo Omatapalo (3 quartos)', room:'103', in:t, out:fmt.addDays(t,1), ch:'Direto', rate:60000, pax:2, status:'reservado' },
+      { id:'b4', guest:'Sr. Pierre Dubois', room:'301', in:fmt.addDays(t,-2), out:fmt.addDays(t,1), ch:'Expedia', rate:210000, pax:2, status:'hospedado' },
+      { id:'b5', guest:'Sra. Teresa Nangolo', room:'204', in:fmt.addDays(t,2), out:fmt.addDays(t,6), ch:'Booking', rate:120000, pax:4, status:'reservado' },
+      { id:'b6', guest:'Eng. João Cabral', room:'102', in:fmt.addDays(t,1), out:fmt.addDays(t,4), ch:'WhatsApp', rate:45000, pax:1, status:'reservado' },
+      { id:'b7', guest:'Sr. Alberto Chissano', room:'203', in:fmt.addDays(t,5), out:fmt.addDays(t,8), ch:'Direto', rate:95000, pax:2, status:'reservado' },
+      { id:'b8', guest:'Sra. Fátima Bento', room:'103', in:fmt.addDays(t,3), out:fmt.addDays(t,7), ch:'Expedia', rate:60000, pax:2, status:'reservado' },
+      { id:'b9', guest:'Sr. Kiala Domingos', room:'101', in:fmt.addDays(t,4), out:fmt.addDays(t,6), ch:'Direto', rate:45000, pax:1, status:'reservado' }
+    ]
+  };
+}
+
+const db = store('demo_hotel_v1', seed());
+
+/* ================= helpers ================= */
+
+const nights = b => Math.max(1, Math.round((new Date(b.out) - new Date(b.in)) / 86400000));
+const overlaps = (b, room, a, z) => b.room === room && b.status !== 'cancelada' && b.in < z && b.out > a;
+const occupiedOn = (room, day) => db.all.bookings.some(b =>
+  b.room === room && b.status !== 'cancelada' && b.in <= day && b.out > day);
+
+function chClass(ch) {
+  if (ch === 'Direto' || ch === 'WhatsApp') return 'direct';
+  if (ch === 'Booking') return 'ota';
+  return 'ota2';
+}
+
+/* ================= render ================= */
+
+function renderAll() {
+  const t = fmt.today();
+  const occ = ROOMS.filter(r => occupiedOn(r.n, t));
+  const occPct = Math.round(occ.length / ROOMS.length * 100);
+  const adr = occ.length ? occ.reduce((s, r) => s + (db.all.bookings.find(b => b.room === r.n && b.in <= t && b.out > t)?.rate || 0), 0) / occ.length : 0;
+  const revpar = ROOMS.length ? adr * occ.length / ROOMS.length : 0;
+
+  const mes = t.slice(0, 7);
+  const monthB = db.all.bookings.filter(b => b.status !== 'cancelada' && b.in.slice(0, 7) === mes);
+  const com = monthB.reduce((s, b) => s + nights(b) * b.rate * (COMM[b.ch] || 0), 0);
+
+  $('#s-occ').textContent = occPct + '%';
+  $('#s-occ-d').textContent = occ.length + ' de ' + ROOMS.length + ' quartos';
+  $('#s-adr').textContent = fmt.kz(adr);
+  $('#s-rev').textContent = fmt.kz(revpar);
+  $('#s-com').textContent = fmt.kz(com);
+  $('#s-com-d').textContent = monthB.length + ' reservas no mês';
+
+  $('#m-in').textContent = db.all.bookings.filter(b => b.in === t && b.status !== 'cancelada').length;
+  $('#m-out').textContent = db.all.bookings.filter(b => b.out === t && b.status !== 'cancelada').length;
+  $('#m-stay').textContent = db.all.bookings.filter(b => b.in <= t && b.out > t && b.status !== 'cancelada').length;
+  $('#m-free').textContent = ROOMS.length - occ.length;
+
+  renderChannels(monthB);
+  renderCal();
+  renderReservas();
+  fillRoomSelect();
+}
+
+function renderChannels(bookings) {
+  const by = {};
+  bookings.forEach(b => {
+    const rev = nights(b) * b.rate;
+    by[b.ch] = by[b.ch] || { rev: 0, com: 0, n: 0 };
+    by[b.ch].rev += rev;
+    by[b.ch].com += rev * (COMM[b.ch] || 0);
+    by[b.ch].n++;
+  });
+  const keys = Object.keys(by);
+  const total = keys.reduce((s, k) => s + by[k].rev, 0) || 1;
+  const colors = { 'Direto': '#2f7d4f', 'WhatsApp': '#4a8f66', 'Booking': '#3a6ea8', 'Expedia': '#7a5aa8' };
+
+  $('#channels').innerHTML = `
+    <div class="chbar">
+      ${keys.map(k => `<span style="width:${by[k].rev / total * 100}%;background:${colors[k] || '#888'}">${Math.round(by[k].rev / total * 100)}%</span>`).join('')}
+    </div>
+    <table style="margin-top:4px">
+      <thead><tr><th>Canal</th><th class="num">Reservas</th><th class="num">Receita</th><th class="num">Comissão</th></tr></thead>
+      <tbody>
+        ${keys.map(k => `<tr>
+          <td><span class="badge plain" style="background:${colors[k]};color:#fff">${k}</span></td>
+          <td class="num">${by[k].n}</td>
+          <td class="num">${fmt.kz(by[k].rev)}</td>
+          <td class="num" style="color:${by[k].com ? 'var(--danger)' : 'var(--ok)'}">${by[k].com ? fmt.kz(by[k].com) : '—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderCal() {
+  const t = fmt.today();
+  const days = Array.from({ length: 14 }, (_, i) => fmt.addDays(t, i));
+  const el = $('#cal');
+  let html = '<div class="ch"></div>';
+  days.forEach(d => {
+    const dt = new Date(d + 'T00:00:00Z');
+    html += `<div class="ch ${d === t ? 'today' : ''}">${dt.getUTCDate()}/${dt.getUTCMonth() + 1}</div>`;
+  });
+  ROOMS.forEach(r => {
+    html += `<div class="rh">${r.n} <span class="t">${r.t}</span></div>`;
+    days.forEach(d => {
+      const b = db.all.bookings.find(x => x.room === r.n && x.status !== 'cancelada' && x.in <= d && x.out > d);
+      if (b) {
+        html += `<div class="cell ${chClass(b.ch)}" title="${esc(b.guest)} · ${b.ch}">${d === b.in ? esc(b.guest.split(' ')[0]).slice(0, 4) : '·'}</div>`;
+      } else {
+        html += `<div class="cell free ${d === t ? 'today' : ''}"></div>`;
+      }
+    });
+  });
+  el.innerHTML = html;
+}
+
+function renderReservas() {
+  const q = ($('#q')?.value || '').toLowerCase();
+  const f = $('#fch')?.value || '';
+  const rows = db.all.bookings
+    .filter(b => !f || b.ch === f)
+    .filter(b => !q || (b.guest + b.room).toLowerCase().includes(q));
+
+  $('#all-body').innerHTML = rows.map(b => {
+    const st = b.status === 'hospedado' ? '<span class="badge ok">Hospedado</span>'
+      : b.status === 'concluido' ? '<span class="badge neutral">Concluído</span>'
+      : '<span class="badge info">Reservado</span>';
+    const room = ROOMS.find(r => r.n === b.room);
+    return `<tr>
+      <td><b>${esc(b.guest)}</b></td>
+      <td class="mono">${b.room} <span class="faint small">${room ? room.t : ''}</span></td>
+      <td class="nowrap">${fmt.short(b.in)}</td>
+      <td class="nowrap">${fmt.short(b.out)}</td>
+      <td class="num">${nights(b)}</td>
+      <td><span class="pill">${b.ch}</span></td>
+      <td class="num">${fmt.kz(nights(b) * b.rate)}</td>
+      <td>${st}</td>
+      <td class="right nowrap">
+        ${b.status === 'reservado' ? `<button class="btn sm primary" onclick="checkin('${b.id}')">Check-in</button>` : ''}
+        ${b.status === 'hospedado' ? `<button class="btn sm" onclick="checkout('${b.id}')">Check-out</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="9"><div class="empty">Sem reservas.</div></td></tr>`;
+}
+
+function fillRoomSelect() {
+  const sel = $('#n-room');
+  if (!sel) return;
+  sel.innerHTML = ROOMS.map(r => `<option value="${r.n}">${r.n} — ${r.t} (${fmt.kz(r.rate)})</option>`).join('');
+  sel.onchange = () => {
+    const r = ROOMS.find(x => x.n === sel.value);
+    $('#n-rate').value = r.rate;
+    calcNova();
+  };
+  if (!$('#n-in').value) {
+    $('#n-in').value = fmt.today();
+    $('#n-out').value = fmt.addDays(fmt.today(), 2);
+  }
+  const r = ROOMS.find(x => x.n === sel.value);
+  if (r && !$('#n-rate').value) $('#n-rate').value = r.rate;
+  calcNova();
+}
+
+/* ================= nova reserva ================= */
+
+function calcNova() {
+  const i = $('#n-in').value, o = $('#n-out').value;
+  const rate = Number($('#n-rate').value) || 0;
+  const n = (i && o) ? Math.max(0, Math.round((new Date(o) - new Date(i)) / 86400000)) : 0;
+  const com = rate * n * (COMM[$('#n-ch').value] || 0);
+
+  $('#t-n').textContent = n + ' noite(s)';
+  $('#t-sub').textContent = fmt.kz(rate * n);
+  $('#t-com').textContent = com ? '− ' + fmt.kz(com) : '—';
+  $('#t-net').textContent = fmt.kz(rate * n - com);
+  $('#n-nights').textContent = n ? n + ' noites · ' + fmt.kz(rate * n) : '—';
+
+  const room = $('#n-room').value;
+  const free = ROOMS.filter(r => !db.all.bookings.some(b => overlaps(b, r.n, i, o)));
+  $('#avail-hint').textContent = free.length + ' de ' + ROOMS.length + ' livres';
+  $('#avail').innerHTML = ROOMS.map(r => {
+    const busy = db.all.bookings.find(b => overlaps(b, r.n, i, o));
+    return `<div class="spread" style="padding:4px 0">
+      <span class="small ${r.n === room ? '' : 'muted'}">${r.n} · ${r.t}</span>
+      ${busy ? `<span class="badge err">Ocupado</span>` : `<span class="badge ok">Livre</span>`}
+    </div>`;
+  }).join('');
+}
+
+function criarReserva() {
+  const i = $('#n-in').value, o = $('#n-out').value;
+  const room = $('#n-room').value;
+  const guest = $('#n-guest').value.trim();
+  if (!guest) { toast('Falta o nome do hóspede'); return; }
+  if (!(o > i)) { toast('A saída tem de ser depois da entrada'); return; }
+  if (db.all.bookings.some(b => overlaps(b, room, i, o))) { toast('Quarto ocupado nessas datas'); return; }
+
+  db.all.bookings.unshift({
+    id: uid('b'), guest, room, in: i, out: o,
+    ch: $('#n-ch').value, rate: Number($('#n-rate').value) || 0,
+    pax: Number($('#n-pax').value) || 1, status: 'reservado'
+  });
+  db.save(); renderAll();
+  toast('Reserva confirmada · quarto ' + room);
+  go('reservas');
+}
+
+/* ================= acções ================= */
+
+function checkin(id) {
+  const b = db.all.bookings.find(x => x.id === id);
+  b.status = 'hospedado';
+  db.save(); renderAll();
+  toast('Check-in: ' + b.guest);
+}
+function checkout(id) {
+  const b = db.all.bookings.find(x => x.id === id);
+  b.status = 'concluido';
+  db.save(); renderAll();
+  toast('Check-out: ' + b.guest + ' · folio fechado');
+}
+
+/* ================= arranque ================= */
+
+let go;
+function resetDemo() {
+  if (!confirm('Repor os dados de demonstração?')) return;
+  db.set(seed()); renderAll(); toast('Demonstração reposta');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  go = setupViews();
+  document.addEventListener('viewchange', e => { if (e.detail === 'nova') calcNova(); });
+  renderAll();
+});
+</script>
+</body>
+</html>

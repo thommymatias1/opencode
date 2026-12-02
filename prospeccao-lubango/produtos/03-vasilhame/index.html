@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vasilhame & Rotas</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  :root { --accent: #8a4b12; --accent-soft: #f7ede2; --accent-line: #ecd9c3; --side: #1d150b; }
+  .route-stop { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .route-stop:last-child { border-bottom: 0; }
+  .route-stop .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #efefeb; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .route-stop.done .n { background: var(--ok-soft); color: var(--ok); }
+  .route-stop.done .who { text-decoration: line-through; color: var(--faint); }
+  .big-risk { font-size: 30px; font-weight: 720; letter-spacing: -.02em; color: var(--danger); font-variant-numeric: tabular-nums; }
+  .mini { font-size: 10.5px; color: var(--faint); }
+  @media (max-width: 780px) { .route-stop { grid-template-columns: 28px 1fr; } .route-stop .act { grid-column: 2; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">VR</div>
+      <div><b>Vasilhame & Rotas</b><span>Distribuição com retorno</span></div>
+    </div>
+    <nav class="nav">
+      <a data-view="resumo" data-title="Resumo" data-sub="Garrafas em circulação e dinheiro em risco">
+        <span class="ic">◧</span> Resumo
+      </a>
+      <a data-view="clientes" data-title="Clientes" data-sub="Saldo de vasilhame por grossista">
+        <span class="ic">▤</span> Clientes
+      </a>
+      <a data-view="rota" data-title="Rota de hoje" data-sub="Entregas e recolhas do dia">
+        <span class="ic">➜</span> Rota de hoje
+      </a>
+      <a data-view="devolucao" data-title="Registar devolução" data-sub="Recolha de vasilhame no cliente">
+        <span class="ic">＋</span> Devolução
+      </a>
+      <a href="../index.html"><span class="ic">↩</span> Todos os produtos</a>
+    </nav>
+    <div class="side-foot">
+      Demonstração comercial · dados fictícios<br>
+      <a href="#" onclick="resetDemo();return false">Reiniciar demonstração</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Resumo</h1>
+        <div class="sub" id="page-sub">Garrafas em circulação e dinheiro em risco</div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost sm" onclick="togglePresent()">Modo apresentação</button>
+        <button class="btn sm" onclick="openModal('sheet')">Ficha do produto</button>
+        <button class="btn primary sm" onclick="go('devolucao')">＋ Devolução</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ RESUMO ============ -->
+      <section data-panel="resumo">
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="card stat accent"><div class="k">Garrafas em circulação</div><div class="v" id="s-circ">—</div><div class="d">fora da fábrica</div></div>
+          <div class="card stat"><div class="k">Taxa de retorno</div><div class="v" id="s-ret">—</div><div class="d" id="s-ret-d">—</div></div>
+          <div class="card stat"><div class="k">Garrafas perdidas (45+ dias)</div><div class="v" id="s-perd">—</div><div class="d down">sem retorno registado</div></div>
+          <div class="card stat"><div class="k">Dinheiro em risco</div><div class="v" id="s-risk" style="color:var(--danger)">—</div><div class="d">a 900 Kz por garrafa</div></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Clientes com maior saldo</h2><span class="hint">garrafas por devolver</span></div>
+            <div class="card-b flush tw">
+              <table>
+                <thead><tr><th>Cliente</th><th>Zona</th><th class="num">Em falta</th><th class="num">Dias</th><th class="num">Valor</th></tr></thead>
+                <tbody id="top-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-b">
+                <div class="mini">DINHEIRO EM RISCO</div>
+                <div class="big-risk" id="risk-big">—</div>
+                <p class="small muted" style="margin:6px 0 0">Garrafas entregues há mais de 45 dias sem retorno registado, valorizadas ao custo de reposição. É dinheiro que já saiu do bolso.</p>
+              </div>
+            </div>
+            <div class="note warn">
+              <b>O argumento em uma frase.</b> Cada garrafa não devolvida é uma garrafa que a fábrica tem de comprar outra vez.
+              O sistema fecha o ciclo: quem tem, quanto tem, há quantos dias.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CLIENTES ============ -->
+      <section data-panel="clientes" style="display:none">
+        <div class="card">
+          <div class="card-h">
+            <h2>Saldo de vasilhame</h2>
+            <input id="q" placeholder="Procurar cliente ou zona…" style="width:240px" oninput="renderClientes()">
+          </div>
+          <div class="card-b flush tw">
+            <table>
+              <thead><tr><th>Cliente</th><th>Zona</th><th class="num">Entregues</th><th class="num">Devolvidas</th><th class="num">Em falta</th><th class="num">Última entrega</th><th class="num">Dias</th><th class="num">Valor em risco</th><th></th></tr></thead>
+              <tbody id="all-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ROTA ============ -->
+      <section data-panel="rota" style="display:none">
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-b">
+            <div class="spread">
+              <div>
+                <div class="mini">ROTA DE HOJE · LUBANGO → CHIBIA</div>
+                <div style="font-size:16px;font-weight:650;margin-top:3px" id="rota-title">—</div>
+              </div>
+              <div style="min-width:180px">
+                <div class="spread small"><span class="muted">Progresso</span><span id="rota-pct">0%</span></div>
+                <div class="bar" style="margin-top:6px"><i id="rota-bar" style="width:0%"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-b" id="rota-list"></div>
+        </div>
+      </section>
+
+      <!-- ============ DEVOLUÇÃO ============ -->
+      <section data-panel="devolucao" style="display:none">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Registar recolha</h2></div>
+            <div class="card-b stack">
+              <div class="field"><label>Cliente</label><select id="d-client"></select></div>
+              <div class="form-row">
+                <div class="field"><label>Garrafas devolvidas</label><input id="d-qty" type="number" min="0" value="120"></div>
+                <div class="field"><label>Garrafas entregues</label><input id="d-out" type="number" min="0" value="0"></div>
+              </div>
+              <div class="field"><label>Observação</label><input id="d-note" placeholder="Ex.: 40 garrafas quebradas"></div>
+              <div class="row" style="justify-content:flex-end">
+                <button class="btn" onclick="go('clientes')">Cancelar</button>
+                <button class="btn primary" onclick="registarDevolucao()">Registar</button>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-h"><h2>Saldo actual</h2></div>
+              <div class="card-b" id="d-preview"><div class="empty">Escolha um cliente.</div></div>
+            </div>
+            <div class="note">
+              <b>Uma devolução demora 15 segundos.</b> O motorista regista no telefone, o saldo do cliente
+              actualiza, e a fábrica sabe no mesmo dia quantas garrafas voltaram.
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="modal" id="sheet">
+  <div class="modal-card">
+    <div class="modal-h"><h3>Vasilhame & Rotas — ficha do produto</h3><button class="x" data-close="sheet">×</button></div>
+    <div class="modal-b">
+      <h4 style="margin:0 0 4px;font-size:15px">Cada garrafa que volta é margem que fica.</h4>
+      <p class="small muted" style="margin-top:0">Controlo de vasilhame retornável, rotas de distribuição, força de vendas e crédito a grossistas.</p>
+      <table style="margin:10px 0">
+        <thead><tr><th>Módulo</th><th>Âmbito</th></tr></thead>
+        <tbody>
+          <tr><td><b>Vasilhame</b></td><td>Saldo por cliente, devoluções, quebras, valor em risco</td></tr>
+          <tr><td><b>Rotas</b></td><td>Planeamento, check-in no cliente, prova de entrega</td></tr>
+          <tr><td><b>Vendas no terreno</b></td><td>POS móvel, stock da viatura, preços por canal</td></tr>
+          <tr><td><b>Crédito</b></td><td>Conta-corrente, limite, aging, cobrança</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin:10px 0"><b>Métrica de sucesso:</b> reduzir as garrafas perdidas em 30% nos primeiros 90 dias. O sistema paga-se com o que recupera.</div>
+      <p class="small" style="margin-bottom:4px"><b>Instalação indicativa:</b> 900.000 Kz + 110.000 Kz/mês. 10 dias úteis.</p>
+      <p class="small muted" style="margin:0"><b>Não inclui:</b> produção, contabilidade, frota própria (módulo separado).</p>
+    </div>
+    <div class="modal-f"><button class="btn no-print" data-close="sheet">Fechar</button><button class="btn no-print" onclick="window.print()">Imprimir</button></div>
+  </div>
+</div>
+
+<script src="../assets/app.js"></script>
+<script>
+/* ================= estado ================= */
+
+const COST = 900; // Kz por garrafa
+
+const SEED = {
+  clients: [
+    { id:'c1', name:'Grossista Kandengue', zona:'Lubango — Mercado', out:2400, ret:1920, last:'2026-11-26' },
+    { id:'c2', name:'Bar Central, Lda', zona:'Lubango — Centro', out:960, ret:880, last:'2026-11-28' },
+    { id:'c3', name:'Distribuidora Chibia', zona:'Chibia', out:1800, ret:1080, last:'2026-10-02' },
+    { id:'c4', name:'Cantina da Humpata', zona:'Humpata', out:600, ret:510, last:'2026-11-20' },
+    { id:'c5', name:'Restaurante Tundavala', zona:'Lubango — Tundavala', out:480, ret:300, last:'2026-09-15' },
+    { id:'c6', name:'Mini-mercado Kalunga', zona:'Lubango — Arimba', out:720, ret:690, last:'2026-11-27' },
+    { id:'c7', name:'Adega do Soba', zona:'Lubango — N. S. do Monte', out:360, ret:120, last:'2026-08-20' }
+  ],
+  route: [
+    { id:'r1', client:'Grossista Kandengue', zona:'Mercado', deliver:240, collect:200, done:false },
+    { id:'r2', client:'Bar Central, Lda', zona:'Centro', deliver:120, collect:120, done:false },
+    { id:'r3', client:'Mini-mercado Kalunga', zona:'Arimba', deliver:180, collect:150, done:false },
+    { id:'r4', client:'Restaurante Tundavala', zona:'Tundavala', deliver:96, collect:60, done:false }
+  ]
+};
+
+const db = store('demo_vasilhame_v1', SEED);
+
+/* ================= cálculo ================= */
+
+function dias(iso) {
+  const d = Date.parse(iso + 'T00:00:00Z');
+  return Math.max(0, Math.round((Date.now() - d) / 86400000));
+}
+function emFalta(c) { return Math.max(0, c.out - c.ret); }
+function risco(c) { return dias(c.last) > 45 ? emFalta(c) * COST : 0; }
+
+/* ================= render ================= */
+
+function renderAll() {
+  const cs = db.all.clients;
+  const circ = cs.reduce((s, c) => s + emFalta(c), 0);
+  const entregues = cs.reduce((s, c) => s + c.out, 0);
+  const devolvidas = cs.reduce((s, c) => s + c.ret, 0);
+  const tx = entregues ? Math.round(devolvidas / entregues * 100) : 0;
+  const perdidas = cs.filter(c => dias(c.last) > 45).reduce((s, c) => s + emFalta(c), 0);
+  const risk = cs.reduce((s, c) => s + risco(c), 0);
+
+  $('#s-circ').textContent = fmt.num(circ);
+  $('#s-ret').textContent = tx + '%';
+  $('#s-ret-d').textContent = fmt.num(entregues) + ' entregues · ' + fmt.num(devolvidas) + ' devolvidas';
+  $('#s-perd').textContent = fmt.num(perdidas);
+  $('#s-risk').textContent = fmt.kz(risk);
+  $('#risk-big').textContent = fmt.kz(risk);
+
+  $('#top-body').innerHTML = [...cs].sort((a, b) => emFalta(b) - emFalta(a)).slice(0, 5).map(c => `
+    <tr>
+      <td>${esc(c.name)}</td>
+      <td class="small muted">${esc(c.zona)}</td>
+      <td class="num"><b>${fmt.num(emFalta(c))}</b></td>
+      <td class="num ${dias(c.last) > 45 ? '' : 'muted'}">${dias(c.last)}</td>
+      <td class="num">${fmt.kz(emFalta(c) * COST)}</td>
+    </tr>`).join('');
+
+  renderClientes();
+  renderRota();
+  fillSelect();
+}
+
+function renderClientes() {
+  const q = ($('#q')?.value || '').toLowerCase();
+  const rows = db.all.clients.filter(c => !q || (c.name + c.zona).toLowerCase().includes(q));
+  $('#all-body').innerHTML = rows.map(c => {
+    const falta = emFalta(c);
+    const d = dias(c.last);
+    const alerta = d > 45 && falta > 0;
+    return `<tr>
+      <td><b>${esc(c.name)}</b></td>
+      <td class="small muted">${esc(c.zona)}</td>
+      <td class="num">${fmt.num(c.out)}</td>
+      <td class="num">${fmt.num(c.ret)}</td>
+      <td class="num"><b>${fmt.num(falta)}</b></td>
+      <td class="num small">${fmt.short(c.last)}</td>
+      <td class="num">${alerta ? `<span class="badge err">${d}d</span>` : d + 'd'}</td>
+      <td class="num">${fmt.kz(risco(c))}</td>
+      <td class="right"><button class="btn sm" onclick="devolver('${c.id}')">Devolução</button></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="9"><div class="empty">Sem clientes.</div></td></tr>`;
+}
+
+function renderRota() {
+  const r = db.all.route;
+  const done = r.filter(x => x.done).length;
+  const pct = Math.round(done / r.length * 100);
+  $('#rota-title').textContent = r.length + ' paragens · ' + pct + '% concluído';
+  $('#rota-pct').textContent = pct + '%';
+  $('#rota-bar').style.width = pct + '%';
+
+  $('#rota-list').innerHTML = r.map((s, i) => `
+    <div class="route-stop ${s.done ? 'done' : ''}">
+      <div class="n">${s.done ? '✓' : i + 1}</div>
+      <div>
+        <div class="who"><b>${esc(s.client)}</b> <span class="pill">${esc(s.zona)}</span></div>
+        <div class="small muted">entregar ${s.deliver} · recolher ${s.collect} garrafas</div>
+      </div>
+      <div class="act">
+        ${s.done
+          ? '<span class="badge ok">Concluída</span>'
+          : `<button class="btn sm primary" onclick="concluirParagem('${s.id}')">Concluir</button>`}
+      </div>
+    </div>`).join('');
+}
+
+function fillSelect() {
+  const sel = $('#d-client');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = db.all.clients.map(c => `<option value="${c.id}">${esc(c.name)} — ${esc(c.zona)}</option>`).join('');
+  if (cur) sel.value = cur;
+  sel.onchange = preview;
+  preview();
+}
+
+function preview() {
+  const c = db.all.clients.find(x => x.id === $('#d-client').value);
+  if (!c) return;
+  $('#d-preview').innerHTML = `
+    <dl class="kv">
+      <dt>Entregues</dt><dd>${fmt.num(c.out)}</dd>
+      <dt>Devolvidas</dt><dd>${fmt.num(c.ret)}</dd>
+      <dt>Em falta</dt><dd><b>${fmt.num(emFalta(c))}</b></dd>
+      <dt>Última entrega</dt><dd>${fmt.date(c.last)} (${dias(c.last)} dias)</dd>
+      <dt>Valor em risco</dt><dd>${fmt.kz(emFalta(c) * COST)}</dd>
+    </dl>`;
+}
+
+/* ================= acções ================= */
+
+function devolver(id) {
+  go('devolucao');
+  $('#d-client').value = id;
+  preview();
+  $('#d-qty').focus();
+}
+
+function registarDevolucao() {
+  const c = db.all.clients.find(x => x.id === $('#d-client').value);
+  if (!c) return;
+  const q = Number($('#d-qty').value) || 0;
+  const o = Number($('#d-out').value) || 0;
+  if (!q && !o) { toast('Indique uma quantidade'); return; }
+
+  c.ret = Math.min(c.out + o, c.ret + q);
+  c.out += o;
+  c.last = fmt.today();
+  db.save();
+  renderAll();
+  toast(q + ' garrafas devolvidas · saldo actualizado');
+}
+
+function concluirParagem(id) {
+  const s = db.all.route.find(x => x.id === id);
+  const c = db.all.clients.find(x => x.name === s.client);
+  if (c) {
+    c.out += s.deliver;
+    c.ret = Math.min(c.out, c.ret + s.collect);
+    c.last = fmt.today();
+  }
+  s.done = true;
+  db.save(); renderAll();
+  toast(s.client + ' concluído');
+}
+
+/* ================= arranque ================= */
+
+let go;
+function resetDemo() {
+  if (!confirm('Repor os dados de demonstração?')) return;
+  db.reset(); renderAll(); toast('Demonstração reposta');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  go = setupViews();
+  document.addEventListener('viewchange', e => { if (e.detail === 'devolucao') preview(); });
+  renderAll();
+});
+</script>
+</body>
+</html>

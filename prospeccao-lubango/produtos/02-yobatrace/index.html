@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YobaTrace — Rastreabilidade de lote</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  :root { --accent: #2f6b34; --accent-soft: #eaf2e6; --accent-line: #d3e3cb; --side: #14210f; }
+  .stages { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; margin: 6px 0 2px; }
+  .stage { text-align: center; position: relative; padding-top: 26px; font-size: 10.5px; color: var(--faint); }
+  .stage::before {
+    content: ""; position: absolute; top: 9px; left: 50%; width: 100%; height: 2px; background: var(--border); z-index: 0;
+  }
+  .stage:last-child::before { display: none; }
+  .stage::after {
+    content: ""; position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+    width: 12px; height: 12px; border-radius: 50%; background: #fff;
+    border: 2px solid var(--border-strong); z-index: 1;
+  }
+  .stage.done { color: var(--text); font-weight: 600; }
+  .stage.done::after { background: var(--accent); border-color: var(--accent); }
+  .stage.done::before { background: var(--accent); }
+  .stage.blocked::after { background: var(--danger); border-color: var(--danger); }
+  .trace-card { display: grid; grid-template-columns: 110px 1fr; gap: 18px; align-items: start; }
+  .trace-code { border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; background: #fff; }
+  .trace-code .mono { font-size: 10.5px; margin-top: 6px; letter-spacing: .02em; }
+  .chain { display: flex; flex-direction: column; gap: 0; }
+  .chain .step { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+  .chain .step:last-child { border-bottom: 0; }
+  .chain .step .lbl { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  @media (max-width: 800px) { .stages { grid-template-columns: repeat(2, 1fr); row-gap: 8px; } .stage::before{display:none} .trace-card { grid-template-columns: 1fr; } }
+  @media print { .stages { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">YT</div>
+      <div><b>YobaTrace</b><span>Rastreabilidade de semente</span></div>
+    </div>
+    <nav class="nav">
+      <a data-view="resumo" data-title="Resumo" data-sub="Lotes, tonelagem e qualidade">
+        <span class="ic">◧</span> Resumo
+      </a>
+      <a data-view="lotes" data-title="Lotes" data-sub="Todos os lotes em processo e em armazém">
+        <span class="ic">▤</span> Lotes
+      </a>
+      <a data-view="rastreio" data-title="Rastreio inverso" data-sub="Do saco ao talhão, em segundos">
+        <span class="ic">⌕</span> Rastreio
+      </a>
+      <a data-view="novo" data-title="Novo lote" data-sub="Registar entrada de grão na fábrica">
+        <span class="ic">＋</span> Novo lote
+      </a>
+      <a href="../index.html"><span class="ic">↩</span> Todos os produtos</a>
+    </nav>
+    <div class="side-foot">
+      Demonstração comercial · dados fictícios<br>
+      <a href="#" onclick="resetDemo();return false">Reiniciar demonstração</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Resumo</h1>
+        <div class="sub" id="page-sub">Lotes, tonelagem e qualidade</div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost sm" onclick="togglePresent()">Modo apresentação</button>
+        <button class="btn sm" onclick="openModal('sheet')">Ficha do produto</button>
+        <button class="btn primary sm" onclick="go('novo')">＋ Novo lote</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ RESUMO ============ -->
+      <section data-panel="resumo">
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="card stat accent"><div class="k">Lotes activos</div><div class="v" id="s-lotes">—</div><div class="d">em processo ou em armazém</div></div>
+          <div class="card stat"><div class="k">Toneladas em processo</div><div class="v" id="s-ton">—</div><div class="d">entradas registadas</div></div>
+          <div class="card stat"><div class="k">Lotes bloqueados</div><div class="v" id="s-bloq">—</div><div class="d down" id="s-bloq-d">—</div></div>
+          <div class="card stat"><div class="k">Taxa de aprovação</div><div class="v" id="s-tx">—</div><div class="d up">qualidade</div></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Lotes recentes</h2><span class="hint">clique para abrir</span></div>
+            <div class="card-b flush tw">
+              <table>
+                <thead><tr><th>Lote</th><th>Cultura</th><th>Produtor</th><th class="num">Entrada</th><th>Estado</th></tr></thead>
+                <tbody id="recent-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="note">
+              <b>O teste que decide a venda.</b> Introduza um código de lote e veja a cadeia completa:
+              produtor, talhão, tratamento, laudo de germinação e destino. É o que hoje leva horas em papel.
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>Fazer o teste agora</h2></div>
+              <div class="card-b stack">
+                <div class="row">
+                  <input id="quick" class="mono" value="YB-26-0141" style="flex:1">
+                  <button class="btn primary" onclick="rastrear($('#quick').value)">Rastrear</button>
+                </div>
+                <div class="small faint">Experimente: YB-26-0141 · YB-26-0139 · YB-26-0136</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LOTES ============ -->
+      <section data-panel="lotes" style="display:none">
+        <div class="card">
+          <div class="card-h">
+            <h2>Todos os lotes</h2>
+            <div class="row">
+              <input id="q" placeholder="Lote, produtor ou cultura…" style="width:230px" oninput="renderLotes()">
+              <select id="fst" style="width:160px" onchange="renderLotes()">
+                <option value="">Todos</option>
+                <option value="aprovado">Aprovado</option>
+                <option value="bloqueado">Bloqueado</option>
+                <option value="processo">Em processo</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-b flush tw">
+            <table>
+              <thead><tr><th>Lote</th><th>Cultura / variedade</th><th>Produtor</th><th>Talhão</th><th class="num">Entrada</th><th class="num">Germinação</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="all-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ RASTREIO ============ -->
+      <section data-panel="rastreio" style="display:none">
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-b">
+            <div class="row">
+              <input id="rcode" class="mono" placeholder="Código do lote (ex.: YB-26-0141)" style="flex:1;font-size:15px;padding:10px 12px">
+              <button class="btn primary" onclick="rastrear($('#rcode').value)">Rastrear lote</button>
+              <button class="btn" onclick="$('#rcode').value='YB-26-0141';rastrear('YB-26-0141')">Usar exemplo</button>
+            </div>
+          </div>
+        </div>
+        <div id="trace-out"><div class="empty">Introduza um código de lote para ver a cadeia completa.</div></div>
+      </section>
+
+      <!-- ============ NOVO ============ -->
+      <section data-panel="novo" style="display:none">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Entrada de grão</h2><span class="hint" id="next-code">—</span></div>
+            <div class="card-b stack">
+              <div class="form-row">
+                <div class="field"><label>Cultura</label>
+                  <select id="n-cult"><option>Milho</option><option>Soja</option><option>Feijão</option><option>Sorgo</option><option>Trigo</option></select>
+                </div>
+                <div class="field"><label>Variedade</label><input id="n-var" value="ZM 523"></div>
+              </div>
+              <div class="form-row">
+                <div class="field"><label>Produtor / multiplicador</label><input id="n-prod" value="Associação de Chibia"></div>
+                <div class="field" style="flex:0 0 150px"><label>Talhão</label><input id="n-campo" value="C-04"></div>
+              </div>
+              <div class="form-row">
+                <div class="field"><label>Peso à entrada (kg)</label><input id="n-peso" type="number" value="12000" step="100"></div>
+                <div class="field"><label>Humidade (%)</label><input id="n-hum" type="number" value="13.4" step="0.1"></div>
+                <div class="field"><label>Data</label><input id="n-date" type="date"></div>
+              </div>
+              <hr class="sep">
+              <div class="row" style="justify-content:flex-end">
+                <button class="btn" onclick="go('lotes')">Cancelar</button>
+                <button class="btn primary" onclick="criarLote()">Registar entrada</button>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="note">
+              <b>O lote nasce aqui.</b> A partir deste registo, cada etapa seguinte fica ligada ao mesmo
+              código. Nenhum saco sai da fábrica sem saber de onde veio.
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>O que fica registado</h2></div>
+              <div class="card-b">
+                <ul class="small" style="margin:0;padding-left:18px;line-height:1.9;color:var(--muted)">
+                  <li>Produtor, contrato e talhão de origem</li>
+                  <li>Peso, humidade e hora de entrada</li>
+                  <li>Operador que recebeu</li>
+                  <li>Código único impresso na etiqueta</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- detalhe do lote -->
+<div class="modal" id="lote">
+  <div class="modal-card" style="max-width:720px">
+    <div class="modal-h"><h3 id="l-title">Lote</h3><button class="x" data-close="lote">×</button></div>
+    <div class="modal-b" id="l-body"></div>
+    <div class="modal-f"><button class="btn" data-close="lote">Fechar</button></div>
+  </div>
+</div>
+
+<!-- ficha do produto -->
+<div class="modal" id="sheet">
+  <div class="modal-card">
+    <div class="modal-h"><h3>YobaTrace — ficha do produto</h3><button class="x" data-close="sheet">×</button></div>
+    <div class="modal-b">
+      <h4 style="margin:0 0 4px;font-size:15px">Cada saco com uma história verificável.</h4>
+      <p class="small muted" style="margin-top:0">Rastreabilidade de lote da recepção ao agricultor, com qualidade, tratamento e destino.</p>
+      <table style="margin:10px 0">
+        <thead><tr><th>Fase</th><th>Âmbito</th><th class="num">Preço indicativo</th></tr></thead>
+        <tbody>
+          <tr><td><b>Diagnóstico</b></td><td>2 semanas, 1 unidade, mapa de processos</td><td class="num">450.000 Kz</td></tr>
+          <tr><td><b>Piloto</b></td><td>6–8 semanas, 1 unidade, cadeia completa</td><td class="num">3,5–5 M Kz</td></tr>
+          <tr><td><b>Rollout</b></td><td>7 unidades, consolidação, facturação</td><td class="num">10–15 M Kz</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin:10px 0"><b>Métrica de sucesso:</b> rastreio inverso de um lote em menos de 10 minutos, em 100% dos lotes da unidade piloto.</div>
+      <p class="small" style="margin-bottom:4px"><b>Inclui:</b> código único de lote, etapas de processo, laudo de qualidade com bloqueio automático, etiqueta, stock por lote, rastreio inverso.</p>
+      <p class="small muted" style="margin:0"><b>Não inclui:</b> distribuição e crédito ao produtor (fase 3), contabilidade, RH.</p>
+    </div>
+    <div class="modal-f"><button class="btn no-print" data-close="sheet">Fechar</button><button class="btn no-print" onclick="window.print()">Imprimir</button></div>
+  </div>
+</div>
+
+<script src="../assets/app.js"></script>
+<script>
+/* ================= estado ================= */
+
+const STAGES = [
+  ['recepcao', 'Recepção'], ['secagem', 'Secagem'], ['limpeza', 'Limpeza'],
+  ['tratamento', 'Tratamento'], ['qualidade', 'Qualidade'], ['ensaque', 'Ensaque'], ['armazem', 'Armazém']
+];
+
+const SEED = {
+  seq: 142,
+  lotes: [
+    { id:'l1', code:'YB-26-0141', cult:'Milho', var:'ZM 523', prod:'Associação de Chibia', campo:'C-04',
+      date:'2026-11-12', peso:12000, hum:13.4, germ:94, status:'aprovado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade','ensaque','armazem'],
+      trat:'TIS · 2,1 L/t', laudo:'LA-2026-311', sacos:480, final:11400, destino:'Agricultores — Matala' },
+    { id:'l2', code:'YB-26-0139', cult:'Milho', var:'ZM 523', prod:'Cooperativa da Humpata', campo:'H-12',
+      date:'2026-11-09', peso:9800, hum:14.1, germ:91, status:'aprovado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade','ensaque'],
+      trat:'TIS · 2,0 L/t', laudo:'LA-2026-305', sacos:390, final:9200, destino:'' },
+    { id:'l3', code:'YB-26-0136', cult:'Soja', var:'Soya 7', prod:'Fazenda Cuvango', campo:'V-03',
+      date:'2026-11-04', peso:7400, hum:12.2, germ:78, status:'bloqueado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade'],
+      trat:'TIS · 1,8 L/t', laudo:'LA-2026-298', sacos:0, final:0, destino:'' },
+    { id:'l4', code:'YB-26-0132', cult:'Feijão', var:'Manteiga', prod:'Associação de Chibia', campo:'C-07',
+      date:'2026-10-28', peso:5200, hum:12.8, germ:88, status:'aprovado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade','ensaque','armazem'],
+      trat:'TIS · 1,5 L/t', laudo:'LA-2026-287', sacos:204, final:4900, destino:'Retalho — Lubango' },
+    { id:'l5', code:'YB-26-0128', cult:'Milho', var:'ZM 523', prod:'Cooperativa da Humpata', campo:'H-08',
+      date:'2026-10-21', peso:13500, hum:14.6, germ:95, status:'aprovado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade','ensaque','armazem'],
+      trat:'TIS · 2,1 L/t', laudo:'LA-2026-274', sacos:540, final:12800, destino:'Agricultores — Cunene' }
+  ]
+};
+
+const db = store('demo_yobatrace_v1', SEED);
+
+/* ================= render ================= */
+
+function renderAll() {
+  const ls = db.all.lotes;
+  const activos = ls.length;
+  const ton = ls.reduce((s, l) => s + l.peso, 0) / 1000;
+  const bloq = ls.filter(l => l.status === 'bloqueado').length;
+  const aval = ls.filter(l => l.status !== 'processo');
+  const tx = aval.length ? Math.round(ls.filter(l => l.status === 'aprovado').length / aval.length * 100) : 0;
+
+  $('#s-lotes').textContent = activos;
+  $('#s-ton').textContent = fmt.num(ton, 1) + ' t';
+  $('#s-bloq').textContent = bloq;
+  $('#s-bloq-d').textContent = bloq ? 'requerem decisão' : 'nenhum bloqueio';
+  $('#s-tx').textContent = tx + '%';
+
+  $('#recent-body').innerHTML = ls.slice(0, 5).map(l => `
+    <tr onclick="abrirLote('${l.id}')" style="cursor:pointer">
+      <td class="mono">${esc(l.code)}</td>
+      <td>${esc(l.cult)}</td>
+      <td>${esc(l.prod)}</td>
+      <td class="num">${fmt.num(l.peso)} kg</td>
+      <td>${badge(l)}</td>
+    </tr>`).join('');
+
+  renderLotes();
+  $('#next-code').textContent = 'próximo: YB-26-' + String(db.all.seq).padStart(4, '0');
+}
+
+function badge(l) {
+  if (l.status === 'bloqueado') return '<span class="badge err">Bloqueado</span>';
+  if (l.status === 'processo') return '<span class="badge pend">Em processo</span>';
+  return '<span class="badge ok">Aprovado</span>';
+}
+
+function renderLotes() {
+  const q = ($('#q')?.value || '').toLowerCase();
+  const f = $('#fst')?.value || '';
+  const rows = db.all.lotes
+    .filter(l => !f || l.status === f)
+    .filter(l => !q || (l.code + l.prod + l.cult + l.var).toLowerCase().includes(q));
+
+  $('#all-body').innerHTML = rows.length ? rows.map(l => `
+    <tr>
+      <td class="mono">${esc(l.code)}</td>
+      <td>${esc(l.cult)} <span class="faint small">· ${esc(l.var)}</span></td>
+      <td>${esc(l.prod)}</td>
+      <td class="mono">${esc(l.campo)}</td>
+      <td class="num">${fmt.num(l.peso)} kg</td>
+      <td class="num">${l.germ ? l.germ + '%' : '—'}</td>
+      <td>${badge(l)}</td>
+      <td class="right"><button class="btn sm ghost" onclick="abrirLote('${l.id}')">Abrir</button></td>
+    </tr>`).join('') : `<tr><td colspan="8"><div class="empty">Nenhum lote encontrado.</div></td></tr>`;
+}
+
+/* ================= detalhe ================= */
+
+function abrirLote(id) {
+  const l = db.all.lotes.find(x => x.id === id);
+  if (!l) return;
+  $('#l-title').textContent = l.code + ' · ' + l.cult;
+  const st = STAGES.map(([k, n]) => {
+    const done = l.done.includes(k);
+    const blocked = k === 'qualidade' && l.status === 'bloqueado';
+    return `<div class="stage ${done ? 'done' : ''} ${blocked ? 'blocked' : ''}">${n}</div>`;
+  }).join('');
+
+  $('#l-body').innerHTML = `
+    <div class="trace-card">
+      <div class="trace-code">${lotCodeSVG(l.code, 94)}<div class="mono">${esc(l.code)}</div></div>
+      <div>
+        <dl class="kv">
+          <dt>Cultura</dt><dd>${esc(l.cult)} · ${esc(l.var)}</dd>
+          <dt>Produtor</dt><dd>${esc(l.prod)}</dd>
+          <dt>Talhão</dt><dd class="mono">${esc(l.campo)}</dd>
+          <dt>Entrada</dt><dd>${fmt.date(l.date)} · ${fmt.num(l.peso)} kg · ${l.hum}% humidade</dd>
+          <dt>Tratamento</dt><dd>${esc(l.trat || '—')}</dd>
+          <dt>Laudo</dt><dd>${esc(l.laudo || '—')} ${l.germ ? '· germinação ' + l.germ + '%' : ''}</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="stages">${st}</div>
+    <div class="spread" style="margin-top:14px">
+      <div class="small muted">${l.final ? fmt.num(l.final) + ' kg de semente acabada · ' + l.sacos + ' sacos' : 'Ainda não ensacado'}</div>
+      ${l.status === 'bloqueado'
+        ? `<button class="btn sm" onclick="aprovar('${l.id}')">Desbloquear (laudo válido)</button>`
+        : `<button class="btn sm danger" onclick="bloquear('${l.id}')">Bloquear lote</button>`}
+    </div>
+    ${l.status === 'bloqueado' ? `<div class="note danger" style="margin-top:12px"><b>Lote bloqueado.</b> Germinação abaixo do mínimo (85%). Não pode ser ensacado nem distribuído.</div>` : ''}
+    ${l.destino ? `<div class="note" style="margin-top:12px"><b>Destino:</b> ${esc(l.destino)}</div>` : ''}
+  `;
+  openModal('lote');
+}
+
+function bloquear(id) {
+  const l = db.all.lotes.find(x => x.id === id);
+  l.status = 'bloqueado';
+  db.save(); renderAll(); abrirLote(id); toast('Lote bloqueado');
+}
+function aprovar(id) {
+  const l = db.all.lotes.find(x => x.id === id);
+  l.status = 'aprovado';
+  if (l.germ < 85) l.germ = 88;
+  if (!l.done.includes('ensaque')) l.done.push('ensaque');
+  if (!l.done.includes('armazem')) l.done.push('armazem');
+  l.final = l.final || Math.round(l.peso * 0.94);
+  l.sacos = l.sacos || Math.round(l.final / 25);
+  db.save(); renderAll(); abrirLote(id); toast('Lote aprovado');
+}
+
+/* ================= rastreio inverso ================= */
+
+function rastrear(code) {
+  code = (code || '').trim().toUpperCase();
+  const l = db.all.lotes.find(x => x.code.toUpperCase() === code);
+  const out = $('#trace-out');
+  if (!out) return;
+  if (!l) {
+    out.innerHTML = `<div class="card"><div class="empty">Lote <b>${esc(code)}</b> não encontrado.<br><span class="small">Tente YB-26-0141, YB-26-0139 ou YB-26-0136.</span></div></div>`;
+    return;
+  }
+  const t0 = performance.now();
+  out.innerHTML = `
+    <div class="card">
+      <div class="card-h">
+        <h2>Resultado do rastreio</h2>
+        <span class="badge ${l.status === 'bloqueado' ? 'err' : 'ok'}">${l.status === 'bloqueado' ? 'Lote bloqueado' : 'Lote aprovado'}</span>
+      </div>
+      <div class="card-b">
+        <div class="trace-card">
+          <div class="trace-code">${lotCodeSVG(l.code, 110)}<div class="mono">${esc(l.code)}</div></div>
+          <div class="chain">
+            <div class="step"><div class="lbl">Origem</div><div><b>${esc(l.prod)}</b><br><span class="small muted">Talhão ${esc(l.campo)}</span></div></div>
+            <div class="step"><div class="lbl">Entrada</div><div>${fmt.date(l.date)} · ${fmt.num(l.peso)} kg · humidade ${l.hum}%</div></div>
+            <div class="step"><div class="lbl">Tratamento</div><div>${esc(l.trat || 'Não registado')}</div></div>
+            <div class="step"><div class="lbl">Qualidade</div><div>Laudo ${esc(l.laudo || '—')} · germinação <b>${l.germ || '—'}%</b> ${l.status === 'bloqueado' ? '<span class="badge err" style="margin-left:6px">Reprovado</span>' : ''}</div></div>
+            <div class="step"><div class="lbl">Ensaque</div><div>${l.sacos ? fmt.num(l.sacos) + ' sacos de 25 kg · ' + fmt.num(l.final) + ' kg' : 'Ainda não ensacado'}</div></div>
+            <div class="step"><div class="lbl">Destino</div><div>${esc(l.destino || 'Em armazém')}</div></div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:14px">
+          Rastreio concluído em <b>${Math.max(1, Math.round(performance.now() - t0))} ms</b>.
+          Um processo manual equivalente leva tipicamente 2 a 6 horas.
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ================= novo lote ================= */
+
+function criarLote() {
+  const seq = db.all.seq++;
+  const code = 'YB-26-' + String(seq).padStart(4, '0');
+  const peso = Number($('#n-peso').value) || 0;
+  const hum = Number($('#n-hum').value) || 0;
+  if (!peso) { toast('Indique o peso à entrada'); return; }
+
+  db.all.lotes.unshift({
+    id: uid('l'), code,
+    cult: $('#n-cult').value, var: $('#n-var').value.trim() || '—',
+    prod: $('#n-prod').value.trim() || 'Produtor não identificado',
+    campo: $('#n-campo').value.trim() || '—',
+    date: $('#n-date').value || fmt.today(),
+    peso, hum, germ: 0, status: 'processo',
+    done: ['recepcao'], trat: '', laudo: '', sacos: 0, final: 0, destino: ''
+  });
+  db.save(); renderAll();
+  toast(code + ' registado — lote criado');
+  go('lotes');
+}
+
+/* ================= arranque ================= */
+
+let go;
+function resetDemo() {
+  if (!confirm('Repor os dados de demonstração?')) return;
+  db.reset(); renderAll(); toast('Demonstração reposta');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  go = setupViews();
+  $('#n-date').value = fmt.today();
+  document.addEventListener('viewchange', e => {
+    if (e.detail === 'rastreio' && !$('#trace-out').dataset.init) {
+      $('#trace-out').dataset.init = '1';
+      $('#rcode').value = 'YB-26-0141';
+      rastrear('YB-26-0141');
+    }
+  });
+  renderAll();
+});
+</script>
+</body>
+</html>

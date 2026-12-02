@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YobaTrace — Rastreabilidade de lote</title>
+<style>
+/* ============================================================
+   Sistema de design — demos de produto
+   Sem dependências. Funciona offline, em file://
+   ============================================================ */
+
+:root {
+  --bg: #f5f5f2;
+  --surface: #ffffff;
+  --surface-2: #fafaf7;
+  --border: #e4e4dd;
+  --border-strong: #d2d2c9;
+  --text: #191916;
+  --muted: #6c6c64;
+  --faint: #9b9b92;
+  --accent: #1f5c46;
+  --accent-soft: #e7f0eb;
+  --accent-line: #cfe2d8;
+  --danger: #a8271f;
+  --danger-soft: #fbeceb;
+  --warn: #7d5400;
+  --warn-soft: #fcf2dd;
+  --ok: #1c6438;
+  --ok-soft: #e8f4ed;
+  --info: #1e4b74;
+  --info-soft: #e8f0f7;
+  --shadow: 0 1px 2px rgba(25, 25, 15, .04), 0 10px 28px -14px rgba(25, 25, 15, .22);
+  --radius: 10px;
+  --side: #101a15;
+  --side-2: #17241d;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+/* ---------------- shell ---------------- */
+
+.app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+
+.side {
+  background: var(--side);
+  color: #dfe9e2;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+
+.brand .mark {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  display: grid; place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: .02em;
+  flex: none;
+}
+
+.brand b { font-size: 13.5px; letter-spacing: .01em; display: block; }
+.brand span { font-size: 11px; color: #8fa398; display: block; margin-top: 1px; }
+
+.nav { padding: 10px 8px; display: flex; flex-direction: column; gap: 1px; }
+
+.nav a {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: #b9c9c0;
+  text-decoration: none;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.nav a:hover { background: rgba(255, 255, 255, .05); color: #eaf2ec; }
+.nav a.active { background: rgba(255, 255, 255, .1); color: #fff; font-weight: 600; }
+.nav a .ic { width: 15px; text-align: center; opacity: .8; font-size: 13px; }
+.nav .group { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: #6f8479; padding: 14px 10px 5px; }
+
+.side-foot {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  font-size: 11px;
+  color: #7f948a;
+}
+.side-foot a { color: #a9c1b4; text-decoration: none; }
+.side-foot a:hover { text-decoration: underline; }
+
+.main { min-width: 0; display: flex; flex-direction: column; }
+
+.topbar {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; padding: 20px 26px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+.topbar h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; }
+.topbar .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.topbar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.content { padding: 22px 26px 60px; max-width: 1240px; }
+
+/* ---------------- grid ---------------- */
+
+.grid { display: grid; gap: 14px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.span2 { grid-column: span 2; }
+
+/* ---------------- card ---------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.card-h h2 { font-size: 13px; margin: 0; letter-spacing: .01em; }
+.card-h .hint { font-size: 11.5px; color: var(--faint); }
+.card-b { padding: 16px; }
+.card-b.flush { padding: 0; }
+
+/* ---------------- stats ---------------- */
+
+.stat { padding: 14px 16px; }
+.stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); }
+.stat .v { font-size: 24px; font-weight: 680; letter-spacing: -.02em; margin-top: 5px; font-variant-numeric: tabular-nums; }
+.stat .d { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.stat .d.up { color: var(--ok); }
+.stat .d.down { color: var(--danger); }
+.stat.accent { background: linear-gradient(180deg, var(--accent-soft), #fff 70%); }
+
+/* ---------------- table ---------------- */
+
+.tw { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+th {
+  text-align: left; font-weight: 600; font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--faint);
+  padding: 9px 14px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  background: var(--surface-2);
+}
+td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--surface-2); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 11.8px; letter-spacing: -.01em; }
+
+/* ---------------- badges ---------------- */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.pend { background: var(--warn-soft); color: var(--warn); }
+.badge.err { background: var(--danger-soft); color: var(--danger); }
+.badge.info { background: var(--info-soft); color: var(--info); }
+.badge.neutral { background: #efefeb; color: var(--muted); }
+.badge.plain::before { display: none; }
+
+/* ---------------- buttons ---------------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 12px; border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text);
+  font: inherit; font-size: 12.5px; font-weight: 550;
+  cursor: pointer; white-space: nowrap;
+  transition: background .12s, border-color .12s, transform .04s;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--faint); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { background: #ecece7; color: var(--text); }
+.btn.sm { padding: 4px 9px; font-size: 11.5px; }
+.btn.danger { color: var(--danger); border-color: #e6c9c6; }
+.btn.danger:hover { background: var(--danger-soft); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------------- forms ---------------- */
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.field .hint { font-size: 11px; color: var(--faint); }
+input, select, textarea {
+  font: inherit; font-size: 13px;
+  padding: 7px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: #fff; color: var(--text);
+  width: 100%;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+input[readonly] { background: var(--surface-2); color: var(--muted); }
+.form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.form-row > * { flex: 1 1 140px; }
+hr.sep { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+
+/* ---------------- misc ---------------- */
+
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 12.5px; }
+.kv dt { color: var(--faint); }
+.kv dd { margin: 0; font-weight: 550; }
+
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.small { font-size: 11.5px; }
+.right { text-align: right; }
+.center { text-align: center; }
+.nowrap { white-space: nowrap; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.grow { flex: 1; }
+
+.empty { padding: 34px 16px; text-align: center; color: var(--faint); font-size: 12.5px; }
+
+.pill {
+  display: inline-block; padding: 1px 7px; border-radius: 5px;
+  background: #efefeb; color: var(--muted); font-size: 10.5px; font-weight: 600;
+}
+
+.bar { height: 6px; background: #e9e9e3; border-radius: 999px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+.note {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 10px 13px; border-radius: 0 7px 7px 0;
+  font-size: 12.5px; color: #234;
+}
+.note.warn { border-color: var(--warn); background: var(--warn-soft); color: #5a4100; }
+.note.danger { border-color: var(--danger); background: var(--danger-soft); color: #6b1d18; }
+
+/* ---------------- tabs ---------------- */
+
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+.tabs button {
+  border: 0; background: transparent; font: inherit; font-size: 12.5px; font-weight: 550;
+  color: var(--muted); padding: 8px 12px; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ---------------- timeline ---------------- */
+
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+.tl-item { position: relative; padding: 0 0 16px; }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-item::before {
+  content: ""; position: absolute; left: -22px; top: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--border-strong);
+}
+.tl-item.done::before { background: var(--accent); border-color: var(--accent); }
+.tl-item.blocked::before { background: var(--danger); border-color: var(--danger); }
+.tl-item .t { font-size: 12.5px; font-weight: 620; }
+.tl-item .m { font-size: 11.5px; color: var(--muted); }
+
+/* ---------------- modal ---------------- */
+
+.modal {
+  position: fixed; inset: 0; background: rgba(20, 26, 22, .5);
+  display: none; align-items: flex-start; justify-content: center;
+  padding: 40px 16px; z-index: 100; overflow: auto;
+  backdrop-filter: blur(2px);
+}
+.modal.open { display: flex; }
+.modal-card {
+  background: var(--surface); border-radius: 12px; width: 100%; max-width: 640px;
+  box-shadow: 0 24px 70px -20px rgba(0, 0, 0, .5);
+  animation: pop .13s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.995); } }
+.modal-h { display: flex; justify-content: space-between; align-items: center; padding: 15px 18px; border-bottom: 1px solid var(--border); }
+.modal-h h3 { margin: 0; font-size: 14px; }
+.modal-b { padding: 18px; }
+.modal-f { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 18px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 12px 12px; }
+.x { border: 0; background: transparent; font-size: 18px; line-height: 1; color: var(--faint); cursor: pointer; padding: 4px; }
+.x:hover { color: var(--text); }
+
+/* ---------------- toast ---------------- */
+
+.toast-wrap { position: fixed; right: 18px; bottom: 18px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: #14211a; color: #eaf3ed; padding: 10px 14px; border-radius: 8px;
+  font-size: 12.5px; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5);
+  animation: slide .18s ease-out;
+}
+@keyframes slide { from { opacity: 0; transform: translateX(12px); } }
+
+/* ---------------- presentation mode ---------------- */
+
+body.present .side { display: none; }
+body.present .app { grid-template-columns: 1fr; }
+body.present .content { max-width: 1080px; margin: 0 auto; }
+
+/* ---------------- responsive ---------------- */
+
+@media (max-width: 980px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; flex-direction: row; align-items: center; overflow-x: auto; }
+  .brand { border-bottom: 0; border-right: 1px solid rgba(255,255,255,.07); }
+  .nav { flex-direction: row; padding: 6px; }
+  .nav .group { display: none; }
+  .side-foot { display: none; }
+  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: 1fr; }
+  .g2 { grid-template-columns: 1fr; }
+  .content { padding: 16px; }
+  .topbar { padding: 14px 16px; }
+}
+
+/* ---------------- print ---------------- */
+
+@media print {
+  body { background: #fff; font-size: 11px; }
+  .side, .topbar .actions, .no-print, .tabs { display: none !important; }
+  .app { display: block; }
+  .content { padding: 0; max-width: none; }
+  .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+  .modal { position: static; display: block; background: none; padding: 0; }
+  .modal-card { box-shadow: none; max-width: none; }
+}
+
+</style>
+<style>
+  :root { --accent: #2f6b34; --accent-soft: #eaf2e6; --accent-line: #d3e3cb; --side: #14210f; }
+  .stages { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; margin: 6px 0 2px; }
+  .stage { text-align: center; position: relative; padding-top: 26px; font-size: 10.5px; color: var(--faint); }
+  .stage::before {
+    content: ""; position: absolute; top: 9px; left: 50%; width: 100%; height: 2px; background: var(--border); z-index: 0;
+  }
+  .stage:last-child::before { display: none; }
+  .stage::after {
+    content: ""; position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+    width: 12px; height: 12px; border-radius: 50%; background: #fff;
+    border: 2px solid var(--border-strong); z-index: 1;
+  }
+  .stage.done { color: var(--text); font-weight: 600; }
+  .stage.done::after { background: var(--accent); border-color: var(--accent); }
+  .stage.done::before { background: var(--accent); }
+  .stage.blocked::after { background: var(--danger); border-color: var(--danger); }
+  .trace-card { display: grid; grid-template-columns: 110px 1fr; gap: 18px; align-items: start; }
+  .trace-code { border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; background: #fff; }
+  .trace-code .mono { font-size: 10.5px; margin-top: 6px; letter-spacing: .02em; }
+  .chain { display: flex; flex-direction: column; gap: 0; }
+  .chain .step { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+  .chain .step:last-child { border-bottom: 0; }
+  .chain .step .lbl { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  @media (max-width: 800px) { .stages { grid-template-columns: repeat(2, 1fr); row-gap: 8px; } .stage::before{display:none} .trace-card { grid-template-columns: 1fr; } }
+  @media print { .stages { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">YT</div>
+      <div><b>YobaTrace</b><span>Rastreabilidade de semente</span></div>
+    </div>
+    <nav class="nav">
+      <a data-view="resumo" data-title="Resumo" data-sub="Lotes, tonelagem e qualidade">
+        <span class="ic">◧</span> Resumo
+      </a>
+      <a data-view="lotes" data-title="Lotes" data-sub="Todos os lotes em processo e em armazém">
+        <span class="ic">▤</span> Lotes
+      </a>
+      <a data-view="rastreio" data-title="Rastreio inverso" data-sub="Do saco ao talhão, em segundos">
+        <span class="ic">⌕</span> Rastreio
+      </a>
+      <a data-view="novo" data-title="Novo lote" data-sub="Registar entrada de grão na fábrica">
+        <span class="ic">＋</span> Novo lote
+      </a>
+      <a href="index.html"><span class="ic">↩</span> Todos os produtos</a>
+    </nav>
+    <div class="side-foot">
+      Demonstração comercial · dados fictícios<br>
+      <a href="#" onclick="resetDemo();return false">Reiniciar demonstração</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Resumo</h1>
+        <div class="sub" id="page-sub">Lotes, tonelagem e qualidade</div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost sm" onclick="togglePresent()">Modo apresentação</button>
+        <button class="btn sm" onclick="openModal('sheet')">Ficha do produto</button>
+        <button class="btn primary sm" onclick="go('novo')">＋ Novo lote</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ RESUMO ============ -->
+      <section data-panel="resumo">
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="card stat accent"><div class="k">Lotes activos</div><div class="v" id="s-lotes">—</div><div class="d">em processo ou em armazém</div></div>
+          <div class="card stat"><div class="k">Toneladas em processo</div><div class="v" id="s-ton">—</div><div class="d">entradas registadas</div></div>
+          <div class="card stat"><div class="k">Lotes bloqueados</div><div class="v" id="s-bloq">—</div><div class="d down" id="s-bloq-d">—</div></div>
+          <div class="card stat"><div class="k">Taxa de aprovação</div><div class="v" id="s-tx">—</div><div class="d up">qualidade</div></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Lotes recentes</h2><span class="hint">clique para abrir</span></div>
+            <div class="card-b flush tw">
+              <table>
+                <thead><tr><th>Lote</th><th>Cultura</th><th>Produtor</th><th class="num">Entrada</th><th>Estado</th></tr></thead>
+                <tbody id="recent-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="note">
+              <b>O teste que decide a venda.</b> Introduza um código de lote e veja a cadeia completa:
+              produtor, talhão, tratamento, laudo de germinação e destino. É o que hoje leva horas em papel.
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>Fazer o teste agora</h2></div>
+              <div class="card-b stack">
+                <div class="row">
+                  <input id="quick" class="mono" value="YB-26-0141" style="flex:1">
+                  <button class="btn primary" onclick="rastrear($('#quick').value)">Rastrear</button>
+                </div>
+                <div class="small faint">Experimente: YB-26-0141 · YB-26-0139 · YB-26-0136</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LOTES ============ -->
+      <section data-panel="lotes" style="display:none">
+        <div class="card">
+          <div class="card-h">
+            <h2>Todos os lotes</h2>
+            <div class="row">
+              <input id="q" placeholder="Lote, produtor ou cultura…" style="width:230px" oninput="renderLotes()">
+              <select id="fst" style="width:160px" onchange="renderLotes()">
+                <option value="">Todos</option>
+                <option value="aprovado">Aprovado</option>
+                <option value="bloqueado">Bloqueado</option>
+                <option value="processo">Em processo</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-b flush tw">
+            <table>
+              <thead><tr><th>Lote</th><th>Cultura / variedade</th><th>Produtor</th><th>Talhão</th><th class="num">Entrada</th><th class="num">Germinação</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="all-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ RASTREIO ============ -->
+      <section data-panel="rastreio" style="display:none">
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-b">
+            <div class="row">
+              <input id="rcode" class="mono" placeholder="Código do lote (ex.: YB-26-0141)" style="flex:1;font-size:15px;padding:10px 12px">
+              <button class="btn primary" onclick="rastrear($('#rcode').value)">Rastrear lote</button>
+              <button class="btn" onclick="$('#rcode').value='YB-26-0141';rastrear('YB-26-0141')">Usar exemplo</button>
+            </div>
+          </div>
+        </div>
+        <div id="trace-out"><div class="empty">Introduza um código de lote para ver a cadeia completa.</div></div>
+      </section>
+
+      <!-- ============ NOVO ============ -->
+      <section data-panel="novo" style="display:none">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Entrada de grão</h2><span class="hint" id="next-code">—</span></div>
+            <div class="card-b stack">
+              <div class="form-row">
+                <div class="field"><label>Cultura</label>
+                  <select id="n-cult"><option>Milho</option><option>Soja</option><option>Feijão</option><option>Sorgo</option><option>Trigo</option></select>
+                </div>
+                <div class="field"><label>Variedade</label><input id="n-var" value="ZM 523"></div>
+              </div>
+              <div class="form-row">
+                <div class="field"><label>Produtor / multiplicador</label><input id="n-prod" value="Associação de Chibia"></div>
+                <div class="field" style="flex:0 0 150px"><label>Talhão</label><input id="n-campo" value="C-04"></div>
+              </div>
+              <div class="form-row">
+                <div class="field"><label>Peso à entrada (kg)</label><input id="n-peso" type="number" value="12000" step="100"></div>
+                <div class="field"><label>Humidade (%)</label><input id="n-hum" type="number" value="13.4" step="0.1"></div>
+                <div class="field"><label>Data</label><input id="n-date" type="date"></div>
+              </div>
+              <hr class="sep">
+              <div class="row" style="justify-content:flex-end">
+                <button class="btn" onclick="go('lotes')">Cancelar</button>
+                <button class="btn primary" onclick="criarLote()">Registar entrada</button>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="note">
+              <b>O lote nasce aqui.</b> A partir deste registo, cada etapa seguinte fica ligada ao mesmo
+              código. Nenhum saco sai da fábrica sem saber de onde veio.
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>O que fica registado</h2></div>
+              <div class="card-b">
+                <ul class="small" style="margin:0;padding-left:18px;line-height:1.9;color:var(--muted)">
+                  <li>Produtor, contrato e talhão de origem</li>
+                  <li>Peso, humidade e hora de entrada</li>
+                  <li>Operador que recebeu</li>
+                  <li>Código único impresso na etiqueta</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- detalhe do lote -->
+<div class="modal" id="lote">
+  <div class="modal-card" style="max-width:720px">
+    <div class="modal-h"><h3 id="l-title">Lote</h3><button class="x" data-close="lote">×</button></div>
+    <div class="modal-b" id="l-body"></div>
+    <div class="modal-f"><button class="btn" data-close="lote">Fechar</button></div>
+  </div>
+</div>
+
+<!-- ficha do produto -->
+<div class="modal" id="sheet">
+  <div class="modal-card">
+    <div class="modal-h"><h3>YobaTrace — ficha do produto</h3><button class="x" data-close="sheet">×</button></div>
+    <div class="modal-b">
+      <h4 style="margin:0 0 4px;font-size:15px">Cada saco com uma história verificável.</h4>
+      <p class="small muted" style="margin-top:0">Rastreabilidade de lote da recepção ao agricultor, com qualidade, tratamento e destino.</p>
+      <table style="margin:10px 0">
+        <thead><tr><th>Fase</th><th>Âmbito</th><th class="num">Preço indicativo</th></tr></thead>
+        <tbody>
+          <tr><td><b>Diagnóstico</b></td><td>2 semanas, 1 unidade, mapa de processos</td><td class="num">450.000 Kz</td></tr>
+          <tr><td><b>Piloto</b></td><td>6–8 semanas, 1 unidade, cadeia completa</td><td class="num">3,5–5 M Kz</td></tr>
+          <tr><td><b>Rollout</b></td><td>7 unidades, consolidação, facturação</td><td class="num">10–15 M Kz</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin:10px 0"><b>Métrica de sucesso:</b> rastreio inverso de um lote em menos de 10 minutos, em 100% dos lotes da unidade piloto.</div>
+      <p class="small" style="margin-bottom:4px"><b>Inclui:</b> código único de lote, etapas de processo, laudo de qualidade com bloqueio automático, etiqueta, stock por lote, rastreio inverso.</p>
+      <p class="small muted" style="margin:0"><b>Não inclui:</b> distribuição e crédito ao produtor (fase 3), contabilidade, RH.</p>
+    </div>
+    <div class="modal-f"><button class="btn no-print" data-close="sheet">Fechar</button><button class="btn no-print" onclick="window.print()">Imprimir</button></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Helpers partilhados — demos de produto
+   Sem dependências.
+   ============================================================ */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+/* ---------- persistência local ---------- */
+
+function store(key, fallback) {
+  let data;
+  try {
+    data = JSON.parse(localStorage.getItem(key));
+  } catch (e) {
+    data = null;
+  }
+  if (!data || typeof data !== 'object') data = structuredClone(fallback);
+  return {
+    get all() { return data; },
+    set(v) { data = v; save(); return data; },
+    save() { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {} },
+    reset() { data = structuredClone(fallback); save(); return data; }
+  };
+}
+
+/* ---------- formatação ---------- */
+
+const fmt = {
+  kz(n) {
+    const v = Number(n) || 0;
+    return v.toLocaleString('pt-PT', { maximumFractionDigits: 0 }) + ' Kz';
+  },
+  num(n, d = 0) {
+    return (Number(n) || 0).toLocaleString('pt-PT', {
+      minimumFractionDigits: d, maximumFractionDigits: d
+    });
+  },
+  date(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T00:00:00Z');
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString('pt-PT', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
+  },
+  short(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T00:00:00Z');
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString('pt-PT', { timeZone: 'UTC', day: '2-digit', month: '2-digit' });
+  },
+  addDays(iso, n) {
+    const d = new Date(iso + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  },
+  today() {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+};
+
+/* ---------- ids ---------- */
+
+let _seq = Date.now() % 100000;
+function uid(prefix = '') {
+  _seq += 1;
+  return prefix + String(_seq).slice(-6);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+/* ---------- toast ---------- */
+
+function toast(msg, ms = 2600) {
+  let wrap = $('.toast-wrap');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = 'toast-wrap';
+    document.body.appendChild(wrap);
+  }
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = 'opacity .25s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 260);
+  }, ms);
+}
+
+/* ---------- modais ---------- */
+
+function openModal(id) {
+  const m = typeof id === 'string' ? document.getElementById(id) : id;
+  if (m) m.classList.add('open');
+}
+function closeModal(id) {
+  const m = typeof id === 'string' ? document.getElementById(id) : id;
+  if (m) m.classList.remove('open');
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-close]');
+  if (t) closeModal(t.getAttribute('data-close') || t.closest('.modal'));
+  if (e.target.classList.contains('modal')) e.target.classList.remove('open');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') $$('.modal.open').forEach(m => m.classList.remove('open'));
+});
+
+/* ---------- navegação de vistas ---------- */
+
+function setupViews() {
+  const links = $$('.nav a[data-view]');
+  const views = $$('[data-panel]');
+  function show(name) {
+    views.forEach(v => {
+      v.style.display = v.getAttribute('data-panel') === name ? '' : 'none';
+    });
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('data-view') === name));
+    const active = links.find(a => a.getAttribute('data-view') === name);
+    if (active) {
+      const title = active.getAttribute('data-title') || active.textContent.trim();
+      const h = $('#page-title');
+      if (h) h.textContent = title;
+      const s = active.getAttribute('data-sub');
+      const sub = $('#page-sub');
+      if (sub && s) sub.textContent = s;
+    }
+    window.scrollTo({ top: 0 });
+    document.dispatchEvent(new CustomEvent('viewchange', { detail: name }));
+  }
+  links.forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    show(a.getAttribute('data-view'));
+  }));
+  const first = links[0];
+  if (first) show(first.getAttribute('data-view'));
+  return show;
+}
+
+/* ---------- modo apresentação ---------- */
+
+function togglePresent() {
+  document.body.classList.toggle('present');
+  const on = document.body.classList.contains('present');
+  toast(on ? 'Modo apresentação (Esc para sair)' : 'Modo normal');
+}
+
+/* ---------- exportação ---------- */
+
+function downloadJSON(name, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function downloadCSV(name, rows, sep = ';') {
+  const body = rows.map(r => r.map(c => {
+    const s = String(c ?? '');
+    return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(sep)).join('\r\n');
+  const blob = new Blob(['\uFEFF' + body], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- código visual (não é QR real — é um código de lote) ---------- */
+
+function lotCodeSVG(code, size = 96) {
+  let h = 2166136261;
+  for (let i = 0; i < code.length; i++) {
+    h ^= code.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const n = 11, cell = size / n, cells = [];
+  let x = h >>> 0;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      x ^= x << 13; x ^= x >>> 17; x ^= x << 5; x >>>= 0;
+      if (x % 100 < 45) cells.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}"/>`);
+    }
+  }
+  // marcadores de canto, para parecer um código legível
+  const m = cell * 3;
+  const finder = (px, py) => `<rect x="${px}" y="${py}" width="${m}" height="${m}" fill="none" stroke="#000" stroke-width="${cell}"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Código de lote ${esc(code)}">
+    <rect width="${size}" height="${size}" fill="#fff"/>
+    <g fill="#111">${cells.join('')}</g>
+    ${finder(0, 0)}${finder(size - m, 0)}${finder(0, size - m)}
+  </svg>`;
+}
+
+/* ---------- data de hoje legível ---------- */
+
+function todayLong() {
+  return new Date().toLocaleDateString('pt-PT', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+}
+
+</script>
+<script>
+/* ================= estado ================= */
+
+const STAGES = [
+  ['recepcao', 'Recepção'], ['secagem', 'Secagem'], ['limpeza', 'Limpeza'],
+  ['tratamento', 'Tratamento'], ['qualidade', 'Qualidade'], ['ensaque', 'Ensaque'], ['armazem', 'Armazém']
+];
+
+const SEED = {
+  seq: 142,
+  lotes: [
+    { id:'l1', code:'YB-26-0141', cult:'Milho', var:'ZM 523', prod:'Associação de Chibia', campo:'C-04',
+      date:'2026-11-12', peso:12000, hum:13.4, germ:94, status:'aprovado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade','ensaque','armazem'],
+      trat:'TIS · 2,1 L/t', laudo:'LA-2026-311', sacos:480, final:11400, destino:'Agricultores — Matala' },
+    { id:'l2', code:'YB-26-0139', cult:'Milho', var:'ZM 523', prod:'Cooperativa da Humpata', campo:'H-12',
+      date:'2026-11-09', peso:9800, hum:14.1, germ:91, status:'aprovado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade','ensaque'],
+      trat:'TIS · 2,0 L/t', laudo:'LA-2026-305', sacos:390, final:9200, destino:'' },
+    { id:'l3', code:'YB-26-0136', cult:'Soja', var:'Soya 7', prod:'Fazenda Cuvango', campo:'V-03',
+      date:'2026-11-04', peso:7400, hum:12.2, germ:78, status:'bloqueado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade'],
+      trat:'TIS · 1,8 L/t', laudo:'LA-2026-298', sacos:0, final:0, destino:'' },
+    { id:'l4', code:'YB-26-0132', cult:'Feijão', var:'Manteiga', prod:'Associação de Chibia', campo:'C-07',
+      date:'2026-10-28', peso:5200, hum:12.8, germ:88, status:'aprovado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade','ensaque','armazem'],
+      trat:'TIS · 1,5 L/t', laudo:'LA-2026-287', sacos:204, final:4900, destino:'Retalho — Lubango' },
+    { id:'l5', code:'YB-26-0128', cult:'Milho', var:'ZM 523', prod:'Cooperativa da Humpata', campo:'H-08',
+      date:'2026-10-21', peso:13500, hum:14.6, germ:95, status:'aprovado',
+      done:['recepcao','secagem','limpeza','tratamento','qualidade','ensaque','armazem'],
+      trat:'TIS · 2,1 L/t', laudo:'LA-2026-274', sacos:540, final:12800, destino:'Agricultores — Cunene' }
+  ]
+};
+
+const db = store('demo_yobatrace_v1', SEED);
+
+/* ================= render ================= */
+
+function renderAll() {
+  const ls = db.all.lotes;
+  const activos = ls.length;
+  const ton = ls.reduce((s, l) => s + l.peso, 0) / 1000;
+  const bloq = ls.filter(l => l.status === 'bloqueado').length;
+  const aval = ls.filter(l => l.status !== 'processo');
+  const tx = aval.length ? Math.round(ls.filter(l => l.status === 'aprovado').length / aval.length * 100) : 0;
+
+  $('#s-lotes').textContent = activos;
+  $('#s-ton').textContent = fmt.num(ton, 1) + ' t';
+  $('#s-bloq').textContent = bloq;
+  $('#s-bloq-d').textContent = bloq ? 'requerem decisão' : 'nenhum bloqueio';
+  $('#s-tx').textContent = tx + '%';
+
+  $('#recent-body').innerHTML = ls.slice(0, 5).map(l => `
+    <tr onclick="abrirLote('${l.id}')" style="cursor:pointer">
+      <td class="mono">${esc(l.code)}</td>
+      <td>${esc(l.cult)}</td>
+      <td>${esc(l.prod)}</td>
+      <td class="num">${fmt.num(l.peso)} kg</td>
+      <td>${badge(l)}</td>
+    </tr>`).join('');
+
+  renderLotes();
+  $('#next-code').textContent = 'próximo: YB-26-' + String(db.all.seq).padStart(4, '0');
+}
+
+function badge(l) {
+  if (l.status === 'bloqueado') return '<span class="badge err">Bloqueado</span>';
+  if (l.status === 'processo') return '<span class="badge pend">Em processo</span>';
+  return '<span class="badge ok">Aprovado</span>';
+}
+
+function renderLotes() {
+  const q = ($('#q')?.value || '').toLowerCase();
+  const f = $('#fst')?.value || '';
+  const rows = db.all.lotes
+    .filter(l => !f || l.status === f)
+    .filter(l => !q || (l.code + l.prod + l.cult + l.var).toLowerCase().includes(q));
+
+  $('#all-body').innerHTML = rows.length ? rows.map(l => `
+    <tr>
+      <td class="mono">${esc(l.code)}</td>
+      <td>${esc(l.cult)} <span class="faint small">· ${esc(l.var)}</span></td>
+      <td>${esc(l.prod)}</td>
+      <td class="mono">${esc(l.campo)}</td>
+      <td class="num">${fmt.num(l.peso)} kg</td>
+      <td class="num">${l.germ ? l.germ + '%' : '—'}</td>
+      <td>${badge(l)}</td>
+      <td class="right"><button class="btn sm ghost" onclick="abrirLote('${l.id}')">Abrir</button></td>
+    </tr>`).join('') : `<tr><td colspan="8"><div class="empty">Nenhum lote encontrado.</div></td></tr>`;
+}
+
+/* ================= detalhe ================= */
+
+function abrirLote(id) {
+  const l = db.all.lotes.find(x => x.id === id);
+  if (!l) return;
+  $('#l-title').textContent = l.code + ' · ' + l.cult;
+  const st = STAGES.map(([k, n]) => {
+    const done = l.done.includes(k);
+    const blocked = k === 'qualidade' && l.status === 'bloqueado';
+    return `<div class="stage ${done ? 'done' : ''} ${blocked ? 'blocked' : ''}">${n}</div>`;
+  }).join('');
+
+  $('#l-body').innerHTML = `
+    <div class="trace-card">
+      <div class="trace-code">${lotCodeSVG(l.code, 94)}<div class="mono">${esc(l.code)}</div></div>
+      <div>
+        <dl class="kv">
+          <dt>Cultura</dt><dd>${esc(l.cult)} · ${esc(l.var)}</dd>
+          <dt>Produtor</dt><dd>${esc(l.prod)}</dd>
+          <dt>Talhão</dt><dd class="mono">${esc(l.campo)}</dd>
+          <dt>Entrada</dt><dd>${fmt.date(l.date)} · ${fmt.num(l.peso)} kg · ${l.hum}% humidade</dd>
+          <dt>Tratamento</dt><dd>${esc(l.trat || '—')}</dd>
+          <dt>Laudo</dt><dd>${esc(l.laudo || '—')} ${l.germ ? '· germinação ' + l.germ + '%' : ''}</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="stages">${st}</div>
+    <div class="spread" style="margin-top:14px">
+      <div class="small muted">${l.final ? fmt.num(l.final) + ' kg de semente acabada · ' + l.sacos + ' sacos' : 'Ainda não ensacado'}</div>
+      ${l.status === 'bloqueado'
+        ? `<button class="btn sm" onclick="aprovar('${l.id}')">Desbloquear (laudo válido)</button>`
+        : `<button class="btn sm danger" onclick="bloquear('${l.id}')">Bloquear lote</button>`}
+    </div>
+    ${l.status === 'bloqueado' ? `<div class="note danger" style="margin-top:12px"><b>Lote bloqueado.</b> Germinação abaixo do mínimo (85%). Não pode ser ensacado nem distribuído.</div>` : ''}
+    ${l.destino ? `<div class="note" style="margin-top:12px"><b>Destino:</b> ${esc(l.destino)}</div>` : ''}
+  `;
+  openModal('lote');
+}
+
+function bloquear(id) {
+  const l = db.all.lotes.find(x => x.id === id);
+  l.status = 'bloqueado';
+  db.save(); renderAll(); abrirLote(id); toast('Lote bloqueado');
+}
+function aprovar(id) {
+  const l = db.all.lotes.find(x => x.id === id);
+  l.status = 'aprovado';
+  if (l.germ < 85) l.germ = 88;
+  if (!l.done.includes('ensaque')) l.done.push('ensaque');
+  if (!l.done.includes('armazem')) l.done.push('armazem');
+  l.final = l.final || Math.round(l.peso * 0.94);
+  l.sacos = l.sacos || Math.round(l.final / 25);
+  db.save(); renderAll(); abrirLote(id); toast('Lote aprovado');
+}
+
+/* ================= rastreio inverso ================= */
+
+function rastrear(code) {
+  code = (code || '').trim().toUpperCase();
+  const l = db.all.lotes.find(x => x.code.toUpperCase() === code);
+  const out = $('#trace-out');
+  if (!out) return;
+  if (!l) {
+    out.innerHTML = `<div class="card"><div class="empty">Lote <b>${esc(code)}</b> não encontrado.<br><span class="small">Tente YB-26-0141, YB-26-0139 ou YB-26-0136.</span></div></div>`;
+    return;
+  }
+  const t0 = performance.now();
+  out.innerHTML = `
+    <div class="card">
+      <div class="card-h">
+        <h2>Resultado do rastreio</h2>
+        <span class="badge ${l.status === 'bloqueado' ? 'err' : 'ok'}">${l.status === 'bloqueado' ? 'Lote bloqueado' : 'Lote aprovado'}</span>
+      </div>
+      <div class="card-b">
+        <div class="trace-card">
+          <div class="trace-code">${lotCodeSVG(l.code, 110)}<div class="mono">${esc(l.code)}</div></div>
+          <div class="chain">
+            <div class="step"><div class="lbl">Origem</div><div><b>${esc(l.prod)}</b><br><span class="small muted">Talhão ${esc(l.campo)}</span></div></div>
+            <div class="step"><div class="lbl">Entrada</div><div>${fmt.date(l.date)} · ${fmt.num(l.peso)} kg · humidade ${l.hum}%</div></div>
+            <div class="step"><div class="lbl">Tratamento</div><div>${esc(l.trat || 'Não registado')}</div></div>
+            <div class="step"><div class="lbl">Qualidade</div><div>Laudo ${esc(l.laudo || '—')} · germinação <b>${l.germ || '—'}%</b> ${l.status === 'bloqueado' ? '<span class="badge err" style="margin-left:6px">Reprovado</span>' : ''}</div></div>
+            <div class="step"><div class="lbl">Ensaque</div><div>${l.sacos ? fmt.num(l.sacos) + ' sacos de 25 kg · ' + fmt.num(l.final) + ' kg' : 'Ainda não ensacado'}</div></div>
+            <div class="step"><div class="lbl">Destino</div><div>${esc(l.destino || 'Em armazém')}</div></div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:14px">
+          Rastreio concluído em <b>${Math.max(1, Math.round(performance.now() - t0))} ms</b>.
+          Um processo manual equivalente leva tipicamente 2 a 6 horas.
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ================= novo lote ================= */
+
+function criarLote() {
+  const seq = db.all.seq++;
+  const code = 'YB-26-' + String(seq).padStart(4, '0');
+  const peso = Number($('#n-peso').value) || 0;
+  const hum = Number($('#n-hum').value) || 0;
+  if (!peso) { toast('Indique o peso à entrada'); return; }
+
+  db.all.lotes.unshift({
+    id: uid('l'), code,
+    cult: $('#n-cult').value, var: $('#n-var').value.trim() || '—',
+    prod: $('#n-prod').value.trim() || 'Produtor não identificado',
+    campo: $('#n-campo').value.trim() || '—',
+    date: $('#n-date').value || fmt.today(),
+    peso, hum, germ: 0, status: 'processo',
+    done: ['recepcao'], trat: '', laudo: '', sacos: 0, final: 0, destino: ''
+  });
+  db.save(); renderAll();
+  toast(code + ' registado — lote criado');
+  go('lotes');
+}
+
+/* ================= arranque ================= */
+
+let go;
+function resetDemo() {
+  if (!confirm('Repor os dados de demonstração?')) return;
+  db.reset(); renderAll(); toast('Demonstração reposta');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  go = setupViews();
+  $('#n-date').value = fmt.today();
+  document.addEventListener('viewchange', e => {
+    if (e.detail === 'rastreio' && !$('#trace-out').dataset.init) {
+      $('#trace-out').dataset.init = '1';
+      $('#rcode').value = 'YB-26-0141';
+      rastrear('YB-26-0141');
+    }
+  });
+  renderAll();
+});
+</script>
+</body>
+</html>

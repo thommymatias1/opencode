@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposta comercial — gerador</title>
+<style>
+  :root {
+    --ink: #15211b; --muted: #5f6c65; --faint: #8d9993;
+    --line: #d9d7cf; --green: #1f5c46; --green-soft: #e8f0eb;
+    --bg: #ececea; --red: #a83232;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; }
+
+  .app { display: grid; grid-template-columns: 400px 1fr; min-height: 100vh; }
+
+  /* ---------- construtor ---------- */
+  .builder {
+    background: #fff; border-right: 1px solid var(--line);
+    padding: 22px 20px 40px; height: 100vh; overflow-y: auto; position: sticky; top: 0;
+  }
+  .builder h1 { font-size: 17px; margin: 0 0 3px; letter-spacing: -.02em; }
+  .builder .sub { font-size: 11.5px; color: var(--faint); margin-bottom: 20px; }
+  .sec { margin-bottom: 22px; }
+  .sec > h2 {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint);
+    margin: 0 0 9px; font-weight: 700;
+  }
+  label.f { display: block; margin-bottom: 8px; }
+  label.f span { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 3px; }
+  input, select, textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 5px; padding: 7px 8px;
+    font: inherit; font-size: 12.5px; color: var(--ink); background: #fff;
+  }
+  input:focus, textarea:focus, select:focus { outline: 0; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  .item {
+    display: grid; grid-template-columns: 18px 1fr 54px 86px; gap: 7px; align-items: center;
+    padding: 7px 0; border-bottom: 1px solid #f0efea;
+  }
+  .item:last-child { border-bottom: 0; }
+  .item input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--green); }
+  .item .nm { font-size: 11.5px; line-height: 1.3; }
+  .item .nm b { font-weight: 600; }
+  .item .nm small { display: block; color: var(--faint); font-size: 9.5px; }
+  .item input[type=number] { padding: 4px 5px; font-size: 11px; text-align: right; }
+  .item .price { text-align: right; }
+  .item.off .nm { opacity: .45; }
+  .item.monthly .price { color: var(--green); }
+  .hint { font-size: 10px; color: var(--faint); margin-top: 6px; line-height: 1.45; }
+
+  .tot { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; font-size: 12px; }
+  .tot .lbl { color: var(--muted); }
+  .tot .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .tot .grand { font-weight: 700; font-size: 14px; border-top: 1px solid var(--line); padding-top: 7px; }
+  .tot .grand.v { color: var(--green); }
+
+  .btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 8px 13px; border-radius: 5px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--green); }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #174936; }
+  .btn.ghost { border-color: transparent; color: var(--muted); }
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .actions .btn { flex: 1; }
+
+  /* ---------- documento ---------- */
+  .stage { padding: 26px; display: flex; justify-content: center; align-items: flex-start; }
+  .doc {
+    width: 210mm; min-height: 297mm; background: #fff; padding: 16mm 15mm 14mm;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 18px 50px -18px rgba(0,0,0,.28);
+    color: #16221c; font-size: 9.6pt; line-height: 1.45; position: relative;
+  }
+
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--green); padding-bottom: 9px; margin-bottom: 16px; }
+  .doc-head .who b { display: block; font-size: 11.5pt; letter-spacing: -.01em; }
+  .doc-head .who span { font-size: 8pt; color: var(--muted); }
+  .doc-head .meta { text-align: right; font-size: 8pt; color: var(--muted); line-height: 1.5; }
+  .doc-head .meta b { display: block; font-size: 13pt; color: var(--green); letter-spacing: .02em; }
+
+  .doc h2 { font-size: 9pt; text-transform: uppercase; letter-spacing: .1em; color: var(--green); margin: 18px 0 7px; font-weight: 700; }
+  .doc h3 { font-size: 11pt; margin: 0 0 3px; font-weight: 650; }
+  .doc p { margin: 0 0 7px; }
+  .doc .lead { font-size: 9.6pt; color: #33413a; }
+
+  .client { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 22px; border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; background: #fbfbf9; }
+  .client div { font-size: 8.6pt; }
+  .client span { color: var(--faint); font-size: 7.4pt; display: block; text-transform: uppercase; letter-spacing: .05em; }
+  .client b { font-weight: 600; }
+
+  table.items { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  table.items th {
+    text-align: left; font-size: 6.9pt; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--faint); border-bottom: 1px solid #9aa49e; padding: 4px 5px; font-weight: 700;
+  }
+  table.items td { padding: 6px 5px; border-bottom: 1px solid #e8e6df; vertical-align: top; font-size: 8.6pt; }
+  table.items td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.items td.item-name { font-weight: 600; width: 31%; }
+  table.items td.item-desc { color: var(--muted); font-size: 8pt; }
+  table.items tr.sub td { border-bottom: 0; color: var(--muted); }
+  table.items tr.total td { border-top: 1.5px solid var(--ink); border-bottom: 0; font-weight: 700; font-size: 10pt; padding-top: 8px; }
+
+  .split2 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 22px; }
+  .box-soft { background: #f7f7f3; border-radius: 4px; padding: 9px 11px; font-size: 8.5pt; }
+  .box-soft b { display: block; font-size: 7.2pt; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); margin-bottom: 4px; }
+  ul.tight { margin: 0; padding-left: 14px; }
+  ul.tight li { margin-bottom: 3px; }
+  ul.no { margin: 0; padding-left: 14px; color: var(--muted); }
+  ul.no li { margin-bottom: 3px; }
+
+  .pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
+  .pay div { border: 1px solid var(--line); border-radius: 4px; padding: 7px 8px; }
+  .pay span { display: block; font-size: 7.2pt; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
+  .pay b { font-size: 10pt; font-variant-numeric: tabular-nums; }
+  .pay small { display: block; font-size: 7.2pt; color: var(--muted); }
+
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 26px; }
+  .sign div { border-top: 1px solid #9aa49e; padding-top: 5px; font-size: 8pt; color: var(--muted); }
+  .sign b { display: block; color: var(--ink); font-size: 8.6pt; }
+
+  .doc-foot {
+    margin-top: 18px; padding-top: 7px; border-top: 1px solid var(--line);
+    font-size: 7.2pt; color: var(--faint); display: flex; justify-content: space-between;
+  }
+
+  .empty-doc { color: var(--faint); text-align: center; padding: 80px 20px; font-size: 12px; }
+
+  @media (max-width: 1100px) {
+    .app { grid-template-columns: 1fr; }
+    .builder { height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--line); }
+    .stage { padding: 14px; }
+    .doc { width: 100%; padding: 24px; }
+  }
+
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .app { display: block; }
+    .builder { display: none !important; }
+    .stage { padding: 0; display: block; }
+    .doc { width: 210mm; min-height: 297mm; box-shadow: none; margin: 0; padding: 14mm 14mm 12mm; }
+    .doc section, .sign, .pay { break-inside: avoid; }
+    table.items tr { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= CONSTRUTOR ================= -->
+  <aside class="builder">
+    <h1>Proposta comercial</h1>
+    <div class="sub">Preenche, escolhe os itens, imprime. Guarda automaticamente neste navegador.</div>
+
+    <div class="sec">
+      <h2>Documento</h2>
+      <div class="row3">
+        <label class="f"><span>Número</span><input id="f-num"></label>
+        <label class="f"><span>Data</span><input id="f-date" type="date"></label>
+        <label class="f"><span>Validade</span><input id="f-valid" type="date"></label>
+      </div>
+      <label class="f"><span>Prazo de entrega</span><input id="f-prazo" placeholder="Ex.: 10 dias úteis após assinatura"></label>
+    </div>
+
+    <div class="sec">
+      <h2>Cliente</h2>
+      <label class="f"><span>Empresa</span><input id="f-emp" placeholder="Nome da empresa"></label>
+      <div class="row2">
+        <label class="f"><span>NIF</span><input id="f-nif" placeholder="NIF"></label>
+        <label class="f"><span>Responsável</span><input id="f-resp" placeholder="Nome"></label>
+      </div>
+      <div class="row2">
+        <label class="f"><span>Telefone</span><input id="f-tel" placeholder="+244"></label>
+        <label class="f"><span>Email</span><input id="f-email" placeholder="email"></label>
+      </div>
+      <label class="f"><span>Endereço</span><input id="f-end" placeholder="Município, província"></label>
+    </div>
+
+    <div class="sec">
+      <h2>Produtos e serviços</h2>
+      <div id="catalog"></div>
+      <div class="hint">Valores editáveis. A mensalidade não entra no total de instalação.</div>
+    </div>
+
+    <div class="sec">
+      <h2>Comercial</h2>
+      <div class="row2">
+        <label class="f"><span>Desconto no setup (%)</span><input id="f-disc" type="number" min="0" max="30" step="1"></label>
+        <label class="f"><span>Observações</span><input id="f-note" placeholder="Condição especial"></label>
+      </div>
+      <div class="tot" style="margin-top:8px">
+        <span class="lbl">Setup + serviços</span><span class="val" id="t-sub">—</span>
+        <span class="lbl">Desconto</span><span class="val" id="t-disc">—</span>
+        <span class="lbl grand">Total a instalar</span><span class="val grand v" id="t-total">—</span>
+        <span class="lbl">Mensalidade</span><span class="val" id="t-month">—</span>
+        <span class="lbl">Ano 1 (setup + 12 meses)</span><span class="val" id="t-year">—</span>
+      </div>
+      <div class="actions">
+        <button class="btn primary" onclick="window.print()">Imprimir / PDF</button>
+        <button class="btn" onclick="resetAll()">Nova</button>
+      </div>
+      <div class="hint">Para PDF: escolha “Guardar como PDF”. O construtor não é impresso.</div>
+    </div>
+  </aside>
+
+  <!-- ================= DOCUMENTO ================= -->
+  <main class="stage">
+    <article class="doc" id="doc">
+
+      <header class="doc-head">
+        <div class="who">
+          <b>a confirmar</b>
+          <span>Software e serviços · Lubango, Huíla</span>
+          <span>NIF a confirmar · +244 a confirmar</span>
+        </div>
+        <div class="meta">
+          <b>PROPOSTA</b>
+          <span id="d-num">PROP-2026-001</span>
+          <span id="d-date">—</span><br>
+          <span>Válida até <span id="d-valid">—</span></span>
+        </div>
+      </header>
+
+      <h3>Proposta comercial</h3>
+      <p class="lead">
+        Exmo(a). Senhor(a) <b id="d-resp">—</b>,<br>
+        <span id="d-emp">—</span>
+      </p>
+      <p class="lead" style="margin-top:6px">
+        Propomos a implementação e o acompanhamento da solução descrita abaixo, com âmbito fechado,
+        preço fixo e critérios de aceitação definidos. O objectivo não é instalar software:
+        é resolver o problema identificado no diagnóstico.
+      </p>
+
+      <div class="client">
+        <div><span>Empresa</span><b id="c-emp">—</b></div>
+        <div><span>NIF</span><b id="c-nif">—</b></div>
+        <div><span>Responsável</span><b id="c-resp">—</b></div>
+        <div><span>Contacto</span><b id="c-contact">—</b></div>
+        <div><span>Endereço</span><b id="c-end">—</b></div>
+        <div><span>Data</span><b id="c-date">—</b></div>
+      </div>
+
+      <h2>Âmbito proposto</h2>
+      <table class="items" id="d-table">
+        <thead>
+          <tr><th style="width:31%">Item</th><th>Descrição</th><th style="width:7%">Qtd</th><th style="width:13%;text-align:right">Valor</th><th style="width:14%;text-align:right">Total</th></tr>
+        </thead>
+        <tbody id="d-rows"></tbody>
+      </table>
+
+      <h2>Investimento</h2>
+      <div class="split2">
+        <div>
+          <div class="pay">
+            <div><span>Assinatura · 50%</span><b id="p1">—</b><small>Com o contrato</small></div>
+            <div><span>Instalação · 30%</span><b id="p2">—</b><small>Na entrega técnica</small></div>
+            <div><span>Aceitação · 20%</span><b id="p3">—</b><small>Após testes</small></div>
+          </div>
+          <p style="font-size:8.2pt;color:#5f6c65;margin-top:7px">
+            Mensalidade de <b id="d-month-inline">—</b>, com início no mês seguinte à aceitação.
+            Valores sem IVA; IVA à taxa legal em vigor. Deslocação fora do Lubango: 35.000 Kz/dia.
+          </p>
+        </div>
+        <div class="box-soft">
+          <b>Resumo</b>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:8.4pt">
+            <span>Setup e serviços</span><span style="text-align:right" id="s-sub">—</span>
+            <span>Desconto</span><span style="text-align:right" id="s-disc">—</span>
+            <span style="font-weight:700;border-top:1px solid #cfcdc5;padding-top:3px">Total a instalar</span>
+            <span style="text-align:right;font-weight:700;border-top:1px solid #cfcdc5;padding-top:3px" id="s-total">—</span>
+            <span>Mensalidade</span><span style="text-align:right" id="s-month">—</span>
+            <span style="color:#8d9993">Ano 1 estimado</span><span style="text-align:right;color:#8d9993" id="s-year">—</span>
+          </div>
+        </div>
+      </div>
+
+      <h2>Incluído</h2>
+      <div class="split2">
+        <ul class="tight" style="font-size:8.5pt">
+          <li>Instalação, configuração e migração de dados acordada.</li>
+          <li>Duas sessões de formação (2h cada) para a equipa indicada.</li>
+          <li>Duas visitas de acompanhamento nos primeiros 30 dias.</li>
+          <li>Suporte por telefone e email em dias úteis (resposta até 48h).</li>
+          <li>Manual de utilização de uma página por processo.</li>
+          <li>Garantia de correcção de erros durante 30 dias após a aceitação.</li>
+        </ul>
+        <div>
+          <b style="font-size:7.2pt;text-transform:uppercase;letter-spacing:.07em;color:#8d9993">Não incluído</b>
+          <ul class="no" style="font-size:8.5pt;margin-top:4px">
+            <li>Contabilidade, auditoria ou actos de contabilista.</li>
+            <li>Licenças de terceiros e equipamentos.</li>
+            <li>Desenvolvimento fora do âmbito descrito.</li>
+            <li>Integrações não listadas na proposta.</li>
+            <li>Deslocações fora do município do Lubango.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Condições</h2>
+      <ul class="tight" style="font-size:8.5pt">
+        <li><b>Prazo:</b> <span id="d-prazo">a acordar</span>, contado da assinatura e da entrega dos dados pelo cliente.</li>
+        <li><b>Pagamento:</b> 50% na assinatura, 30% na instalação, 20% na aceitação. Mensalidade a partir do mês seguinte.</li>
+        <li><b>Aceitação:</b> o cliente dispõe de 5 dias úteis para testar; sem resposta escrita, considera-se aceite.</li>
+        <li><b>Validade:</b> esta proposta é válida até <span id="d-valid2">—</span>.</li>
+        <li id="d-note-line" style="display:none"><b>Observação:</b> <span id="d-note"></span></li>
+      </ul>
+
+      <div class="sign">
+        <div><b>O Cliente</b><span id="sig-emp">—</span><br><br>Assinatura e data</div>
+        <div><b>O Prestador</b>a confirmar<br><br>Assinatura e data</div>
+      </div>
+
+      <div class="doc-foot">
+        <span>Proposta <span id="f-num-foot">PROP-2026-001</span> · documento gerado localmente</span>
+        <span>Página 1</span>
+      </div>
+    </article>
+  </main>
+</div>
+
+<script>
+/* ================= catálogo ================= */
+
+const CATALOG = [
+  { id:'p1', grp:'Conformidade', nm:'Conformidade 2027 — Essencial', desc:'Instalação, migração até 3 ficheiros, configuração fiscal, 2 formações e 2 visitas.', price:450000, month:45000 },
+  { id:'p2', grp:'Conformidade', nm:'Conformidade 2027 — Operação', desc:'Como o Essencial, com stock, conta-corrente e até 10 utilizadores.', price:850000, month:95000, def:true },
+  { id:'p3', grp:'Conformidade', nm:'Conformidade 2027 — Grupo', desc:'Multi-unidade, 10+ utilizadores, 15 dias de implementação.', price:1800000, month:180000 },
+  { id:'p4', grp:'Indústria', nm:'YobaTrace — Piloto', desc:'Uma unidade: 7 etapas, código de lote, laudo com bloqueio, rastreio inverso.', price:4200000, month:350000 },
+  { id:'p5', grp:'Distribuição', nm:'Vasilhame & Rotas', desc:'Saldo de vasilhame, rotas, check-in no cliente, POS móvel e conta-corrente.', price:900000, month:110000 },
+  { id:'p6', grp:'Hotelaria', nm:'PMS Hotel', desc:'Reservas, ocupação sem overbooking, check-in/out, folio, canais e restaurante.', price:1200000, month:140000 },
+  { id:'p7', grp:'Retalho', nm:'POS Retalho — Loja', desc:'1 caixa, stock com margem, fiado com aging, talão e fecho de caixa.', price:550000, month:55000 },
+  { id:'p8', grp:'Retalho', nm:'POS Retalho — Duplo', desc:'2 caixas, compras e fornecedores, stock partilhado.', price:850000, month:75000 },
+  { id:'s1', grp:'Serviços', nm:'Diagnóstico de entrada', desc:'2 horas no local. Mapa de 3 dores com custo e prioridade.', price:75000, month:0 },
+  { id:'s2', grp:'Serviços', nm:'Diagnóstico profundo', desc:'2 dias, 5 entrevistas, relatório e orçamento fechado. Dedutível no piloto.', price:450000, month:0 },
+  { id:'s4', grp:'Serviços', nm:'Formação adicional', desc:'Sessão de 2h, até 8 pessoas, manual incluído.', price:60000, month:0 },
+  { id:'s5', grp:'Serviços', nm:'Integração com sistema existente', desc:'Um sistema, uma direcção. API ou ficheiro.', price:350000, month:0 },
+  { id:'s6', grp:'Serviços', nm:'Desenvolvimento à medida (40h)', desc:'Análise, desenvolvimento, testes e 30 dias de garantia.', price:900000, month:0 },
+  { id:'s8', grp:'Serviços', nm:'Migração extra', desc:'Por ficheiro acima dos 3 incluídos.', price:120000, month:0 },
+  { id:'s9', grp:'Serviços', nm:'Relatórios à medida', desc:'Até 3 relatórios de gestão.', price:250000, month:0 },
+  { id:'s10', grp:'Serviços', nm:'Auditoria de dados e processos', desc:'3 dias. Relatório com plano de correcção.', price:300000, month:0 },
+  { id:'s11', grp:'Serviços', nm:'Suporte prioritário', desc:'SLA de 8h úteis. Acresce à mensalidade.', price:0, month:35000 },
+  { id:'s12', grp:'Serviços', nm:'Formação de novos colaboradores', desc:'Por pessoa, mínimo 3. Sessão de 2h.', price:45000, month:0 }
+];
+
+/* ================= estado ================= */
+
+const KEY = 'proposta_v1';
+const todayISO = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+const addDays = (iso, n) => {
+  const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const kz = n => (Math.round(n) || 0).toLocaleString('pt-PT') + ' Kz';
+const dt = iso => {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T00:00:00Z');
+  return d.toLocaleDateString('pt-PT', { timeZone: 'UTC', day: '2-digit', month: 'long', year: 'numeric' });
+};
+
+function fresh() {
+  const items = {};
+  CATALOG.forEach(c => { items[c.id] = { on: !!c.def, qty: 1, price: c.price }; });
+  return {
+    num: 'PROP-2026-001',
+    date: todayISO(),
+    valid: addDays(todayISO(), 15),
+    prazo: '',
+    emp: '', nif: '', resp: '', tel: '', email: '', end: '',
+    disc: 0, note: '',
+    items
+  };
+}
+
+let S = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return fresh();
+    const s = JSON.parse(raw);
+    CATALOG.forEach(c => { if (!s.items[c.id]) s.items[c.id] = { on:false, qty:1, price:c.price }; });
+    return s;
+  } catch (e) { return fresh(); }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ================= construtor ================= */
+
+const $ = id => document.getElementById(id);
+const el = (t, cls, html) => { const e = document.createElement(t); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+function buildCatalog() {
+  const box = $('catalog');
+  box.innerHTML = '';
+  let last = '';
+  CATALOG.forEach(c => {
+    if (c.grp !== last) {
+      box.appendChild(el('div', '', `<div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#8d9993;margin:9px 0 2px">${c.grp}</div>`));
+      last = c.grp;
+    }
+    const it = S.items[c.id];
+    const row = el('div', 'item' + (it.on ? '' : ' off') + (c.month ? ' monthly' : ''));
+    row.dataset.id = c.id;
+    row.innerHTML = `
+      <input type="checkbox" ${it.on ? 'checked' : ''} aria-label="${c.nm}">
+      <div class="nm"><b>${c.nm}</b><small>${c.month ? kz(c.month) + '/mês' : 'serviço único'}</small></div>
+      <input type="number" min="1" max="99" value="${it.qty}" aria-label="Quantidade">
+      <input type="number" class="price" min="0" step="1000" value="${it.price}" aria-label="Preço">
+    `;
+    const [chk, , qty, price] = row.children;
+    chk.addEventListener('change', () => {
+      S.items[c.id].on = chk.checked;
+      row.classList.toggle('off', !chk.checked);
+      save(); render();
+    });
+    qty.addEventListener('change', () => {
+      S.items[c.id].qty = Math.max(1, Number(qty.value) || 1);
+      qty.value = S.items[c.id].qty;
+      save(); render();
+    });
+    price.addEventListener('change', () => {
+      S.items[c.id].price = Math.max(0, Number(price.value) || 0);
+      price.value = S.items[c.id].price;
+      save(); render();
+    });
+    box.appendChild(row);
+  });
+}
+
+function bindFields() {
+  const map = { 'f-num':'num', 'f-date':'date', 'f-valid':'valid', 'f-prazo':'prazo',
+    'f-emp':'emp', 'f-nif':'nif', 'f-resp':'resp', 'f-tel':'tel', 'f-email':'email', 'f-end':'end',
+    'f-disc':'disc', 'f-note':'note' };
+  Object.entries(map).forEach(([id, key]) => {
+    const input = $(id);
+    input.value = S[key] ?? '';
+    input.addEventListener('input', () => {
+      S[key] = (key === 'disc') ? Math.max(0, Math.min(30, Number(input.value) || 0)) : input.value;
+      save(); render();
+    });
+  });
+}
+
+function totals() {
+  let sub = 0, month = 0;
+  CATALOG.forEach(c => {
+    const it = S.items[c.id];
+    if (!it.on) return;
+    sub += it.price * it.qty;
+    month += (c.month || 0) * it.qty;
+  });
+  const disc = Math.round(sub * (S.disc || 0) / 100);
+  return { sub, disc, total: sub - disc, month };
+}
+
+/* ================= documento ================= */
+
+function render() {
+  const t = totals();
+  const on = CATALOG.filter(c => S.items[c.id].on);
+
+  $('d-num').textContent = S.num || '—';
+  $('f-num-foot').textContent = S.num || '—';
+  $('d-date').textContent = dt(S.date);
+  $('d-valid').textContent = dt(S.valid);
+  $('d-valid2').textContent = dt(S.valid);
+  $('d-resp').textContent = S.resp || '—';
+  $('d-emp').textContent = S.emp || '—';
+  $('c-emp').textContent = S.emp || '—';
+  $('c-nif').textContent = S.nif || '—';
+  $('c-resp').textContent = S.resp || '—';
+  $('c-contact').textContent = [S.tel, S.email].filter(Boolean).join(' · ') || '—';
+  $('c-end').textContent = S.end || '—';
+  $('c-date').textContent = dt(S.date);
+  $('sig-emp').textContent = S.emp || '—';
+  $('d-prazo').textContent = S.prazo || 'a acordar';
+
+  $('t-sub').textContent = kz(t.sub);
+  $('t-disc').textContent = t.disc ? '− ' + kz(t.disc) : '—';
+  $('t-total').textContent = kz(t.total);
+  $('t-month').textContent = kz(t.month);
+  $('t-year').textContent = kz(t.total + t.month * 12);
+
+  $('s-sub').textContent = kz(t.sub);
+  $('s-disc').textContent = t.disc ? '− ' + kz(t.disc) : '—';
+  $('s-total').textContent = kz(t.total);
+  $('s-month').textContent = kz(t.month);
+  $('s-year').textContent = kz(t.total + t.month * 12);
+  $('d-month-inline').textContent = kz(t.month);
+
+  $('p1').textContent = kz(t.total * 0.5);
+  $('p2').textContent = kz(t.total * 0.3);
+  $('p3').textContent = kz(t.total * 0.2);
+
+  const noteLine = $('d-note-line');
+  noteLine.style.display = S.note ? '' : 'none';
+  $('d-note').textContent = S.note || '';
+
+  const rows = $('d-rows');
+  rows.innerHTML = '';
+  if (!on.length) {
+    rows.innerHTML = `<tr><td colspan="5" style="padding:26px;text-align:center;color:#8d9993">Escolha pelo menos um produto ou serviço no painel à esquerda.</td></tr>`;
+    return;
+  }
+  on.forEach(c => {
+    const it = S.items[c.id];
+    const tr = el('tr');
+    const desc = c.month
+      ? c.desc + ` Mensalidade: ${kz(c.month)}.`
+      : c.desc;
+    tr.innerHTML = `
+      <td class="item-name">${c.nm}</td>
+      <td class="item-desc">${desc}</td>
+      <td class="n">${it.qty}</td>
+      <td class="n">${kz(it.price)}</td>
+      <td class="n">${kz(it.price * it.qty)}</td>`;
+    rows.appendChild(tr);
+  });
+
+  const sub = el('tr', 'sub');
+  sub.innerHTML = `<td colspan="4" style="text-align:right">Subtotal</td><td class="n">${kz(t.sub)}</td>`;
+  rows.appendChild(sub);
+
+  if (t.disc) {
+    const dr = el('tr', 'sub');
+    dr.innerHTML = `<td colspan="4" style="text-align:right">Desconto (${S.disc}%)</td><td class="n">− ${kz(t.disc)}</td>`;
+    rows.appendChild(dr);
+  }
+
+  const tot = el('tr', 'total');
+  tot.innerHTML = `<td colspan="4" style="text-align:right">Total a instalar</td><td class="n">${kz(t.total)}</td>`;
+  rows.appendChild(tot);
+
+  if (t.month) {
+    const mr = el('tr', 'sub');
+    mr.innerHTML = `<td colspan="4" style="text-align:right;padding-top:6px">Mensalidade</td><td class="n" style="padding-top:6px">${kz(t.month)}/mês</td>`;
+    rows.appendChild(mr);
+  }
+}
+
+/* ================= acções ================= */
+
+function resetAll() {
+  if (!confirm('Criar uma proposta nova? Os dados actuais serão substituídos.')) return;
+  S = fresh();
+  // numera automaticamente
+  const m = (S.num.match(/(\d+)$/) || [])[1];
+  if (m) S.num = S.num.replace(/\d+$/, String(Number(m) + 1).padStart(3, '0'));
+  save();
+  buildCatalog(); bindFields(); render();
+}
+
+/* ================= arranque ================= */
+
+buildCatalog();
+bindFields();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conformidade 2027 — Facturação</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  :root { --accent: #1f5c46; --accent-soft: #e7f0eb; --accent-line: #cfe2d8; }
+  .line-grid { display: grid; grid-template-columns: 1fr 70px 110px 70px 110px 32px; gap: 6px; align-items: center; }
+  .line-grid .h { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 600; }
+  .totals { display: grid; grid-template-columns: 1fr auto; gap: 5px 18px; font-size: 13px; }
+  .totals .grand { font-size: 16px; font-weight: 700; border-top: 1px solid var(--border); padding-top: 7px; }
+  .doc { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+  .doc h4 { margin: 0 0 2px; font-size: 14px; }
+  .doc .meta { font-size: 11.5px; color: var(--muted); }
+  @media print { .doc { border: 0; padding: 0; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">C27</div>
+      <div><b>Conformidade 2027</b><span>Facturação certificada</span></div>
+    </div>
+    <nav class="nav">
+      <a data-view="resumo" data-title="Resumo" data-sub="Estado da facturação e da conformidade">
+        <span class="ic">◧</span> Resumo
+      </a>
+      <a data-view="facturas" data-title="Facturas" data-sub="Documentos emitidos e comunicação à AGT">
+        <span class="ic">▤</span> Facturas
+      </a>
+      <a data-view="nova" data-title="Nova factura" data-sub="Emitir e comunicar num só passo">
+        <span class="ic">＋</span> Nova factura
+      </a>
+      <div class="group">Sistema</div>
+      <a data-view="conformidade" data-title="Conformidade" data-sub="Checklist de instalação e dossiê">
+        <span class="ic">✓</span> Conformidade
+      </a>
+      <a href="../index.html"><span class="ic">↩</span> Todos os produtos</a>
+    </nav>
+    <div class="side-foot">
+      Demo comercial · dados fictícios<br>
+      <a href="#" onclick="resetDemo();return false">Reiniciar demonstração</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Resumo</h1>
+        <div class="sub" id="page-sub">Estado da facturação e da conformidade</div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost sm" onclick="togglePresent()">Modo apresentação</button>
+        <button class="btn sm" onclick="openModal('sheet')">Ficha do produto</button>
+        <button class="btn primary sm" onclick="go('nova')">＋ Nova factura</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ================= RESUMO ================= -->
+      <section data-panel="resumo">
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="card stat accent">
+            <div class="k">Facturado este mês</div>
+            <div class="v" id="s-total">—</div>
+            <div class="d" id="s-count">— documentos</div>
+          </div>
+          <div class="card stat">
+            <div class="k">IVA liquidado</div>
+            <div class="v" id="s-iva">—</div>
+            <div class="d">a entregar até ao dia 10</div>
+          </div>
+          <div class="card stat">
+            <div class="k">Por comunicar</div>
+            <div class="v" id="s-pend">—</div>
+            <div class="d" id="s-pend-d">documentos em fila</div>
+          </div>
+          <div class="card stat">
+            <div class="k">Última comunicação</div>
+            <div class="v" id="s-last" style="font-size:16px">—</div>
+            <div class="d up">ligação à AGT activa</div>
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Documentos recentes</h2><span class="hint">últimos 5</span></div>
+            <div class="card-b flush tw">
+              <table>
+                <thead><tr><th>Documento</th><th>Cliente</th><th class="num">Total</th><th>Estado</th></tr></thead>
+                <tbody id="recent-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="note">
+              <b>O que isto resolve.</b> Cada documento é emitido por software validado e comunicado
+              à AGT no momento. O cliente não pode recusar a factura por “não ser válida”, e o
+              contabilista recebe o ficheiro do mês pronto.
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>Próximos passos</h2></div>
+              <div class="card-b stack">
+                <div class="spread"><span class="small">Emitir factura de teste</span><button class="btn sm" onclick="go('nova')">Abrir</button></div>
+                <div class="spread"><span class="small">Comunicar documentos em fila</span><button class="btn sm" onclick="comunicarTodas()">Comunicar</button></div>
+                <div class="spread"><span class="small">Exportar SAF-T do mês</span><button class="btn sm" onclick="exportSaft()">Exportar</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= FACTURAS ================= -->
+      <section data-panel="facturas" style="display:none">
+        <div class="card">
+          <div class="card-h">
+            <h2>Todos os documentos</h2>
+            <div class="row">
+              <input id="q" placeholder="Procurar cliente ou nº…" style="width:210px" oninput="renderTable()">
+              <select id="fstatus" style="width:150px" onchange="renderTable()">
+                <option value="">Todos</option>
+                <option value="comunicada">Comunicada</option>
+                <option value="pendente">Pendente</option>
+                <option value="anulada">Anulada</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-b flush tw">
+            <table>
+              <thead>
+                <tr>
+                  <th>Documento</th><th>Data</th><th>Cliente</th><th>NIF</th>
+                  <th class="num">Base</th><th class="num">IVA</th><th class="num">Total</th>
+                  <th>Estado</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="all-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= NOVA ================= -->
+      <section data-panel="nova" style="display:none">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Nova factura</h2><span class="hint" id="next-num">—</span></div>
+            <div class="card-b stack">
+              <div class="form-row">
+                <div class="field">
+                  <label>Cliente</label>
+                  <input id="n-client" placeholder="Nome da empresa" value="Comercial Kandengue, Lda">
+                </div>
+                <div class="field" style="flex:0 0 150px">
+                  <label>NIF</label>
+                  <input id="n-nif" placeholder="0000000000" value="5417002233" maxlength="10">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Série</label>
+                  <select id="n-serie">
+                    <option>FT2026</option><option>FR2026</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Data</label>
+                  <input type="date" id="n-date">
+                </div>
+                <div class="field">
+                  <label>Vencimento</label>
+                  <select id="n-venc">
+                    <option value="0">Pronto pagamento</option>
+                    <option value="30">30 dias</option>
+                    <option value="60">60 dias</option>
+                  </select>
+                </div>
+              </div>
+
+              <hr class="sep">
+              <div class="line-grid">
+                <div class="h">Descrição</div><div class="h">Qtd</div><div class="h">Preço unit.</div>
+                <div class="h">IVA %</div><div class="h right">Total</div><div></div>
+              </div>
+              <div id="lines" class="stack"></div>
+              <div><button class="btn sm" onclick="addLine()">＋ Adicionar linha</button></div>
+
+              <hr class="sep">
+              <div class="totals">
+                <span class="muted">Subtotal</span><span class="right" id="t-sub">0 Kz</span>
+                <span class="muted">IVA</span><span class="right" id="t-iva">0 Kz</span>
+                <span class="grand">Total</span><span class="right grand" id="t-total">0 Kz</span>
+              </div>
+
+              <div class="row" style="justify-content:flex-end;margin-top:6px">
+                <button class="btn" onclick="go('facturas')">Cancelar</button>
+                <button class="btn primary" onclick="emitir()">Emitir e comunicar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card">
+              <div class="card-h"><h2>Validação em tempo real</h2></div>
+              <div class="card-b stack" id="valid"></div>
+            </div>
+            <div class="note warn">
+              <b>Porque é que isto é urgente.</b> A partir de 1 de Janeiro de 2027 a obrigação
+              alarga-se ao Regime Geral e Simplificado do IVA. Confirmar o âmbito com o contabilista.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CONFORMIDADE ================= -->
+      <section data-panel="conformidade" style="display:none">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Checklist de instalação</h2><span class="hint" id="chk-pct">—</span></div>
+            <div class="card-b stack" id="checklist"></div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-h"><h2>Software e séries</h2></div>
+              <div class="card-b">
+                <dl class="kv">
+                  <dt>Software</dt><dd>FacturaAO 3.2.1 — certificado</dd>
+                  <dt>Nº de certificação</dt><dd class="mono">AGT/2026/0341</dd>
+                  <dt>Ligação AGT</dt><dd><span class="badge ok">Activa</span></dd>
+                  <dt>Ambiente</dt><dd>Produção</dd>
+                  <dt>Séries abertas</dt><dd id="series-list">—</dd>
+                  <dt>Última comunicação</dt><dd id="last-comm">—</dd>
+                </dl>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>Dossiê do contabilista</h2></div>
+              <div class="card-b stack">
+                <p class="small muted" style="margin:0">Pacote mensal com SAF-T, resumo de IVA e relação de documentos anulados.</p>
+                <div class="row">
+                  <button class="btn sm" onclick="exportSaft()">Exportar SAF-T</button>
+                  <button class="btn sm" onclick="exportResumo()">Resumo do mês (CSV)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ================= MODAL: detalhe ================= -->
+<div class="modal" id="detail">
+  <div class="modal-card">
+    <div class="modal-h"><h3 id="d-title">Documento</h3><button class="x" data-close="detail">×</button></div>
+    <div class="modal-b" id="d-body"></div>
+    <div class="modal-f">
+      <button class="btn no-print" data-close="detail">Fechar</button>
+      <button class="btn no-print" onclick="window.print()">Imprimir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL: ficha do produto ================= -->
+<div class="modal" id="sheet">
+  <div class="modal-card">
+    <div class="modal-h"><h3>Conformidade 2027 — ficha do produto</h3><button class="x" data-close="sheet">×</button></div>
+    <div class="modal-b">
+      <h4 style="margin:0 0 4px;font-size:15px">Entrar em conformidade em 5 dias úteis.</h4>
+      <p class="small muted" style="margin-top:0">Instalação, migração de dados, formação da equipa e acompanhamento de 30 dias. Preço fixo, prazo fixo, responsável único.</p>
+
+      <table style="margin:10px 0">
+        <thead><tr><th>Nível</th><th>Para quem</th><th class="num">Instalação</th><th class="num">Mensal</th></tr></thead>
+        <tbody>
+          <tr><td><b>Essencial</b></td><td>1–3 utilizadores, facturação simples</td><td class="num">450.000 Kz</td><td class="num">45.000 Kz</td></tr>
+          <tr><td><b>Operação</b></td><td>3–10 utilizadores, stock e conta-corrente</td><td class="num">850.000 Kz</td><td class="num">95.000 Kz</td></tr>
+          <tr><td><b>Grupo</b></td><td>Multi-unidade, 10+ utilizadores</td><td class="num">1.800.000 Kz</td><td class="num">180.000 Kz</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note" style="margin:10px 0">
+        <b>Garantia:</b> se não emitir uma factura válida no dia 5 por causa nossa, não paga a segunda metade.
+      </div>
+
+      <p class="small" style="margin-bottom:4px"><b>Inclui:</b> diagnóstico, instalação, migração de clientes/artigos/saldos, séries, formação (2 sessões), 2 visitas de acompanhamento, dossiê para o contabilista.</p>
+      <p class="small muted" style="margin:0"><b>Não inclui:</b> contabilidade, recuperação de dados sem exportação, desenvolvimento à medida, hardware e licenças de terceiros.</p>
+    </div>
+    <div class="modal-f">
+      <button class="btn no-print" data-close="sheet">Fechar</button>
+      <button class="btn no-print" onclick="window.print()">Imprimir ficha</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/app.js"></script>
+<script>
+/* =================== estado =================== */
+
+const SEED = {
+  counter: { FT2026: 7, FR2026: 2 },
+  invoices: [
+    { id: 'i1', num: 'FT2026/0006', serie: 'FT2026', date: '2026-11-27', client: 'Agro Huíla Comercial, Lda', nif: '5401234567',
+      items: [ {d:'Saco de semente de milho 25 kg', q:40, p:28500, iva:14} ], status: 'comunicada', commAt: '2026-11-27 09:14' },
+    { id: 'i2', num: 'FT2026/0005', serie: 'FT2026', date: '2026-11-25', client: 'Hotel Chik Chik Lubango', nif: '5412009988',
+      items: [ {d:'Serviço de manutenção — Novembro', q:1, p:340000, iva:14} ], status: 'comunicada', commAt: '2026-11-25 16:02' },
+    { id: 'i3', num: 'FT2026/0004', serie: 'FT2026', date: '2026-11-21', client: 'Transportes Fragas, Lda', nif: '5400771122',
+      items: [ {d:'Licença mensal — 3 postos', q:3, p:45000, iva:14}, {d:'Formação adicional', q:2, p:60000, iva:14} ], status: 'comunicada', commAt: '2026-11-21 11:40' },
+    { id: 'i4', num: 'FT2026/0003', serie: 'FT2026', date: '2026-11-18', client: 'Nutriboty Distribuição', nif: '5419004411',
+      items: [ {d:'Instalação e migração de dados', q:1, p:850000, iva:14} ], status: 'pendente', commAt: null },
+    { id: 'i5', num: 'FR2026/0002', serie: 'FR2026', date: '2026-11-12', client: 'Clínica Boa Esperança', nif: '5400336677',
+      items: [ {d:'Avença de suporte — Novembro', q:1, p:95000, iva:14} ], status: 'comunicada', commAt: '2026-11-12 10:05' },
+    { id: 'i6', num: 'FT2026/0002', serie: 'FT2026', date: '2026-11-05', client: 'Pululukwa Resort', nif: '5400559911',
+      items: [ {d:'Configuração PMS — fase 1', q:1, p:1200000, iva:14} ], status: 'anulada', commAt: '2026-11-05 15:22' }
+  ]
+};
+
+const db = store('demo_conformidade_v1', SEED);
+
+function totals(inv) {
+  let base = 0, iva = 0;
+  inv.items.forEach(it => {
+    const b = (Number(it.q) || 0) * (Number(it.p) || 0);
+    base += b;
+    iva += b * (Number(it.iva) || 0) / 100;
+  });
+  return { base, iva, total: base + iva };
+}
+
+const ST = {
+  comunicada: ['ok', 'Comunicada'],
+  pendente: ['pend', 'Pendente'],
+  anulada: ['err', 'Anulada']
+};
+
+/* =================== render =================== */
+
+function renderAll() {
+  const invs = db.all.invoices;
+  const mes = invs.filter(i => i.date.slice(0, 7) === '2026-11' && i.status !== 'anulada');
+  const total = mes.reduce((s, i) => s + totals(i).total, 0);
+  const iva = mes.reduce((s, i) => s + totals(i).iva, 0);
+  const pend = invs.filter(i => i.status === 'pendente').length;
+
+  $('#s-total').textContent = fmt.kz(total);
+  $('#s-count').textContent = mes.length + ' documentos válidos';
+  $('#s-iva').textContent = fmt.kz(iva);
+  $('#s-pend').textContent = pend;
+  $('#s-pend-d').textContent = pend ? 'documentos em fila' : 'tudo comunicado';
+  const last = invs.filter(i => i.commAt).sort((a, b) => b.commAt.localeCompare(a.commAt))[0];
+  $('#s-last').textContent = last ? last.commAt.slice(0, 10) : '—';
+
+  $('#recent-body').innerHTML = invs.slice(0, 5).map(i => `
+    <tr onclick="detalhe('${i.id}')" style="cursor:pointer">
+      <td class="mono">${esc(i.num)}</td>
+      <td>${esc(i.client)}</td>
+      <td class="num">${fmt.kz(totals(i).total)}</td>
+      <td><span class="badge ${ST[i.status][0]}">${ST[i.status][1]}</span></td>
+    </tr>`).join('');
+
+  renderTable();
+  renderChecklist();
+  $('#series-list').textContent = 'FT2026, FR2026, NC2026';
+  $('#last-comm').textContent = last ? last.commAt : '—';
+}
+
+function renderTable() {
+  const q = ($('#q')?.value || '').toLowerCase();
+  const f = $('#fstatus')?.value || '';
+  const rows = db.all.invoices
+    .filter(i => !f || i.status === f)
+    .filter(i => !q || i.client.toLowerCase().includes(q) || i.num.toLowerCase().includes(q));
+
+  $('#all-body').innerHTML = rows.length ? rows.map(i => {
+    const t = totals(i);
+    return `<tr>
+      <td class="mono">${esc(i.num)}</td>
+      <td class="nowrap">${fmt.short(i.date)}</td>
+      <td>${esc(i.client)}</td>
+      <td class="mono">${esc(i.nif)}</td>
+      <td class="num">${fmt.kz(t.base)}</td>
+      <td class="num">${fmt.kz(t.iva)}</td>
+      <td class="num"><b>${fmt.kz(t.total)}</b></td>
+      <td><span class="badge ${ST[i.status][0]}">${ST[i.status][1]}</span></td>
+      <td class="right nowrap">
+        ${i.status === 'pendente' ? `<button class="btn sm" onclick="event.stopPropagation();comunicar('${i.id}')">Comunicar</button>` : ''}
+        ${i.status !== 'anulada' ? `<button class="btn sm ghost" onclick="event.stopPropagation();anular('${i.id}')" title="Emitir nota de crédito">Anular</button>` : ''}
+        <button class="btn sm ghost" onclick="event.stopPropagation();detalhe('${i.id}')">Ver</button>
+      </td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="9"><div class="empty">Sem documentos com esse critério.</div></td></tr>`;
+}
+
+/* =================== detalhe =================== */
+
+function detalhe(id) {
+  const i = db.all.invoices.find(x => x.id === id);
+  if (!i) return;
+  const t = totals(i);
+  $('#d-title').textContent = i.num;
+  $('#d-body').innerHTML = `
+    <div class="doc">
+      <div class="spread" style="align-items:flex-start">
+        <div>
+          <h4>${esc(i.client)}</h4>
+          <div class="meta">NIF ${esc(i.nif)} · ${fmt.date(i.date)}</div>
+        </div>
+        <span class="badge ${ST[i.status][0]}">${ST[i.status][1]}</span>
+      </div>
+      <hr class="sep">
+      <table style="margin:0">
+        <thead><tr><th>Descrição</th><th class="num">Qtd</th><th class="num">Preço</th><th class="num">IVA</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          ${i.items.map(it => `<tr>
+            <td>${esc(it.d)}</td>
+            <td class="num">${fmt.num(it.q)}</td>
+            <td class="num">${fmt.kz(it.p)}</td>
+            <td class="num">${it.iva}%</td>
+            <td class="num">${fmt.kz(it.q * it.p * (1 + it.iva / 100))}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      <hr class="sep">
+      <div class="totals" style="max-width:280px;margin-left:auto">
+        <span class="muted">Base tributável</span><span class="right">${fmt.kz(t.base)}</span>
+        <span class="muted">IVA</span><span class="right">${fmt.kz(t.iva)}</span>
+        <span class="grand">Total</span><span class="right grand">${fmt.kz(t.total)}</span>
+      </div>
+      <hr class="sep">
+      <div class="small muted">
+        Série <b>${esc(i.serie)}</b> · Software FacturaAO 3.2.1 · Certificação AGT/2026/0341<br>
+        ${i.commAt ? 'Comunicado à AGT em ' + i.commAt : 'Ainda não comunicado à AGT'}
+      </div>
+    </div>`;
+  openModal('detail');
+}
+
+/* =================== acções =================== */
+
+function comunicar(id) {
+  const i = db.all.invoices.find(x => x.id === id);
+  if (!i) return;
+  i.status = 'comunicada';
+  i.commAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  db.save();
+  renderAll();
+  toast('Documento comunicado à AGT');
+}
+
+function comunicarTodas() {
+  let n = 0;
+  db.all.invoices.forEach(i => {
+    if (i.status === 'pendente') {
+      i.status = 'comunicada';
+      i.commAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      n++;
+    }
+  });
+  db.save(); renderAll();
+  toast(n ? n + ' documento(s) comunicado(s)' : 'Nada em fila');
+}
+
+function anular(id) {
+  const i = db.all.invoices.find(x => x.id === id);
+  if (!i) return;
+  if (!confirm('Emitir nota de crédito e anular ' + i.num + '?')) return;
+  i.status = 'anulada';
+  i.commAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  db.save(); renderAll();
+  toast('Nota de crédito emitida');
+}
+
+/* =================== nova factura =================== */
+
+function lineHTML(l = { d: '', q: 1, p: 0, iva: 14 }) {
+  return `<div class="line-grid line">
+    <input class="l-d" value="${esc(l.d)}" placeholder="Descrição do bem ou serviço" oninput="calc()">
+    <input class="l-q" type="number" min="0" step="1" value="${l.q}" oninput="calc()">
+    <input class="l-p" type="number" min="0" step="100" value="${l.p}" oninput="calc()">
+    <select class="l-iva" onchange="calc()">
+      <option value="14"${l.iva == 14 ? ' selected' : ''}>14</option>
+      <option value="7"${l.iva == 7 ? ' selected' : ''}>7</option>
+      <option value="0"${l.iva == 0 ? ' selected' : ''}>0</option>
+    </select>
+    <div class="right small l-tot">0 Kz</div>
+    <button class="btn ghost sm" onclick="this.closest('.line').remove();calc()">×</button>
+  </div>`;
+}
+
+function addLine() {
+  $('#lines').insertAdjacentHTML('beforeend', lineHTML());
+  calc();
+}
+
+function calc() {
+  let base = 0, iva = 0;
+  $$('#lines .line').forEach(row => {
+    const q = Number($('.l-q', row).value) || 0;
+    const p = Number($('.l-p', row).value) || 0;
+    const r = Number($('.l-iva', row).value) || 0;
+    const b = q * p;
+    base += b; iva += b * r / 100;
+    $('.l-tot', row).textContent = fmt.kz(b * (1 + r / 100));
+  });
+  $('#t-sub').textContent = fmt.kz(base);
+  $('#t-iva').textContent = fmt.kz(iva);
+  $('#t-total').textContent = fmt.kz(base + iva);
+
+  const client = $('#n-client').value.trim();
+  const nif = $('#n-nif').value.trim();
+  const browser = $('#valid');
+  if (browser) {
+    const ok = v => `<div class="spread"><span class="small">${v[0]}</span><span class="badge ${v[1]}">${v[2]}</span></div>`;
+    browser.innerHTML = [
+      ok(['Cliente identificado', client ? 'ok' : 'err', client ? 'Válido' : 'Falta']),
+      ok(['NIF com 10 dígitos', nif.length === 10 ? 'ok' : 'err', nif.length === 10 ? 'Válido' : nif.length + '/10']),
+      ok(['Série aberta e numerada', 'ok', 'FT2026']),
+      ok(['Linhas com IVA', base > 0 ? 'ok' : 'pend', base > 0 ? 'Válido' : 'Falta valor']),
+      ok(['Comunicação à AGT', 'ok', 'Automática'])
+    ].join('');
+  }
+}
+
+function emitir() {
+  const client = $('#n-client').value.trim();
+  const nif = $('#n-nif').value.trim();
+  if (!client) { toast('Falta o nome do cliente'); return; }
+  if (nif.length !== 10) { toast('O NIF deve ter 10 dígitos'); return; }
+
+  const items = $$('#lines .line').map(r => ({
+    d: $('.l-d', r).value.trim() || 'Serviço',
+    q: Number($('.l-q', r).value) || 0,
+    p: Number($('.l-p', r).value) || 0,
+    iva: Number($('.l-iva', r).value) || 0
+  })).filter(i => i.q > 0 && i.p >= 0);
+
+  if (!items.length) { toast('Adicione pelo menos uma linha com valor'); return; }
+
+  const serie = $('#n-serie').value;
+  db.all.counter[serie] = (db.all.counter[serie] || 0) + 1;
+  const num = serie + '/' + String(db.all.counter[serie]).padStart(4, '0');
+
+  db.all.invoices.unshift({
+    id: uid('i'),
+    num, serie,
+    date: $('#n-date').value || fmt.today(),
+    client, nif, items,
+    status: 'comunicada',
+    commAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
+  });
+  db.save();
+
+  toast(num + ' emitida e comunicada');
+  go('facturas');
+  renderAll();
+}
+
+/* =================== checklist =================== */
+
+const CHECKS = [
+  ['Diagnóstico fiscal-digital', 1],
+  ['Software certificado instalado', 1],
+  ['Séries documentais abertas', 1],
+  ['Clientes e artigos migrados', 1],
+  ['Saldos de conta-corrente conferidos', 0],
+  ['Formação da equipa (2 sessões)', 1],
+  ['Dossiê entregue ao contabilista', 0]
+];
+
+function renderChecklist() {
+  const done = CHECKS.filter(c => c[1]).length;
+  $('#chk-pct').textContent = Math.round(done / CHECKS.length * 100) + '% concluído';
+  $('#checklist').innerHTML = CHECKS.map(([t, v], i) => `
+    <label class="spread" style="cursor:pointer">
+      <span class="small">${t}</span>
+      <input type="checkbox" ${v ? 'checked' : ''} style="width:16px;height:16px" onchange="CHECKS[${i}][1]=this.checked?1:0;renderChecklist()">
+    </label>`).join('');
+}
+
+/* =================== exportações =================== */
+
+function exportSaft() {
+  const invs = db.all.invoices.filter(i => i.date.slice(0, 7) === '2026-11');
+  downloadJSON('SAFT-AO_2026-11_demo.json', {
+    versao: '1.0',
+    periodo: '2026-11',
+    emitente: { nome: 'Demo Comercial, Lda', nif: '5000000001' },
+    software: { nome: 'FacturaAO', versao: '3.2.1', certificacao: 'AGT/2026/0341' },
+    documentos: invs.map(i => ({
+      numero: i.num, serie: i.serie, data: i.date, cliente: i.client, nif: i.nif,
+      estado: i.status, comunicadoEm: i.commAt,
+      linhas: i.items, totais: totals(i)
+    }))
+  });
+  toast('Ficheiro SAF-T gerado');
+}
+
+function exportResumo() {
+  const rows = [['Documento', 'Data', 'Cliente', 'NIF', 'Base', 'IVA', 'Total', 'Estado']];
+  db.all.invoices.forEach(i => {
+    const t = totals(i);
+    rows.push([i.num, i.date, i.client, i.nif, Math.round(t.base), Math.round(t.iva), Math.round(t.total), ST[i.status][1]]);
+  });
+  downloadCSV('resumo-facturacao.csv', rows);
+  toast('Resumo exportado');
+}
+
+/* =================== arranque =================== */
+
+let go;
+function resetDemo() {
+  if (!confirm('Repor os dados de demonstração?')) return;
+  db.reset(); renderAll(); toast('Demonstração reposta');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  go = setupViews();
+  $('#n-date').value = fmt.today();
+  $('#next-num').textContent = 'próximo: ' + $('#n-serie').value + '/' +
+    String((db.all.counter[$('#n-serie').value] || 0) + 1).padStart(4, '0');
+  $('#lines').innerHTML = lineHTML({ d: 'Avença mensal de suporte', q: 1, p: 95000, iva: 14 });
+  document.addEventListener('viewchange', e => {
+    if (e.detail === 'nova') calc();
+    if (e.detail === 'facturas') renderTable();
+  });
+  renderAll();
+});
+</script>
+</body>
+</html>

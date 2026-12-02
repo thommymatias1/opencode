@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS Retalho — Caixa, Stock e Fiado</title>
+<style>
+/* ============================================================
+   Sistema de design — demos de produto
+   Sem dependências. Funciona offline, em file://
+   ============================================================ */
+
+:root {
+  --bg: #f5f5f2;
+  --surface: #ffffff;
+  --surface-2: #fafaf7;
+  --border: #e4e4dd;
+  --border-strong: #d2d2c9;
+  --text: #191916;
+  --muted: #6c6c64;
+  --faint: #9b9b92;
+  --accent: #1f5c46;
+  --accent-soft: #e7f0eb;
+  --accent-line: #cfe2d8;
+  --danger: #a8271f;
+  --danger-soft: #fbeceb;
+  --warn: #7d5400;
+  --warn-soft: #fcf2dd;
+  --ok: #1c6438;
+  --ok-soft: #e8f4ed;
+  --info: #1e4b74;
+  --info-soft: #e8f0f7;
+  --shadow: 0 1px 2px rgba(25, 25, 15, .04), 0 10px 28px -14px rgba(25, 25, 15, .22);
+  --radius: 10px;
+  --side: #101a15;
+  --side-2: #17241d;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+/* ---------------- shell ---------------- */
+
+.app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+
+.side {
+  background: var(--side);
+  color: #dfe9e2;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+
+.brand .mark {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  display: grid; place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: .02em;
+  flex: none;
+}
+
+.brand b { font-size: 13.5px; letter-spacing: .01em; display: block; }
+.brand span { font-size: 11px; color: #8fa398; display: block; margin-top: 1px; }
+
+.nav { padding: 10px 8px; display: flex; flex-direction: column; gap: 1px; }
+
+.nav a {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: #b9c9c0;
+  text-decoration: none;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.nav a:hover { background: rgba(255, 255, 255, .05); color: #eaf2ec; }
+.nav a.active { background: rgba(255, 255, 255, .1); color: #fff; font-weight: 600; }
+.nav a .ic { width: 15px; text-align: center; opacity: .8; font-size: 13px; }
+.nav .group { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: #6f8479; padding: 14px 10px 5px; }
+
+.side-foot {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  font-size: 11px;
+  color: #7f948a;
+}
+.side-foot a { color: #a9c1b4; text-decoration: none; }
+.side-foot a:hover { text-decoration: underline; }
+
+.main { min-width: 0; display: flex; flex-direction: column; }
+
+.topbar {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; padding: 20px 26px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+.topbar h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; }
+.topbar .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.topbar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.content { padding: 22px 26px 60px; max-width: 1240px; }
+
+/* ---------------- grid ---------------- */
+
+.grid { display: grid; gap: 14px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.span2 { grid-column: span 2; }
+
+/* ---------------- card ---------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.card-h h2 { font-size: 13px; margin: 0; letter-spacing: .01em; }
+.card-h .hint { font-size: 11.5px; color: var(--faint); }
+.card-b { padding: 16px; }
+.card-b.flush { padding: 0; }
+
+/* ---------------- stats ---------------- */
+
+.stat { padding: 14px 16px; }
+.stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); }
+.stat .v { font-size: 24px; font-weight: 680; letter-spacing: -.02em; margin-top: 5px; font-variant-numeric: tabular-nums; }
+.stat .d { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.stat .d.up { color: var(--ok); }
+.stat .d.down { color: var(--danger); }
+.stat.accent { background: linear-gradient(180deg, var(--accent-soft), #fff 70%); }
+
+/* ---------------- table ---------------- */
+
+.tw { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+th {
+  text-align: left; font-weight: 600; font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--faint);
+  padding: 9px 14px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  background: var(--surface-2);
+}
+td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--surface-2); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 11.8px; letter-spacing: -.01em; }
+
+/* ---------------- badges ---------------- */
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.pend { background: var(--warn-soft); color: var(--warn); }
+.badge.err { background: var(--danger-soft); color: var(--danger); }
+.badge.info { background: var(--info-soft); color: var(--info); }
+.badge.neutral { background: #efefeb; color: var(--muted); }
+.badge.plain::before { display: none; }
+
+/* ---------------- buttons ---------------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 12px; border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text);
+  font: inherit; font-size: 12.5px; font-weight: 550;
+  cursor: pointer; white-space: nowrap;
+  transition: background .12s, border-color .12s, transform .04s;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--faint); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { background: #ecece7; color: var(--text); }
+.btn.sm { padding: 4px 9px; font-size: 11.5px; }
+.btn.danger { color: var(--danger); border-color: #e6c9c6; }
+.btn.danger:hover { background: var(--danger-soft); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------------- forms ---------------- */
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.field .hint { font-size: 11px; color: var(--faint); }
+input, select, textarea {
+  font: inherit; font-size: 13px;
+  padding: 7px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: #fff; color: var(--text);
+  width: 100%;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+input[readonly] { background: var(--surface-2); color: var(--muted); }
+.form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.form-row > * { flex: 1 1 140px; }
+hr.sep { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+
+/* ---------------- misc ---------------- */
+
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 12.5px; }
+.kv dt { color: var(--faint); }
+.kv dd { margin: 0; font-weight: 550; }
+
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.small { font-size: 11.5px; }
+.right { text-align: right; }
+.center { text-align: center; }
+.nowrap { white-space: nowrap; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.grow { flex: 1; }
+
+.empty { padding: 34px 16px; text-align: center; color: var(--faint); font-size: 12.5px; }
+
+.pill {
+  display: inline-block; padding: 1px 7px; border-radius: 5px;
+  background: #efefeb; color: var(--muted); font-size: 10.5px; font-weight: 600;
+}
+
+.bar { height: 6px; background: #e9e9e3; border-radius: 999px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+.note {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 10px 13px; border-radius: 0 7px 7px 0;
+  font-size: 12.5px; color: #234;
+}
+.note.warn { border-color: var(--warn); background: var(--warn-soft); color: #5a4100; }
+.note.danger { border-color: var(--danger); background: var(--danger-soft); color: #6b1d18; }
+
+/* ---------------- tabs ---------------- */
+
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+.tabs button {
+  border: 0; background: transparent; font: inherit; font-size: 12.5px; font-weight: 550;
+  color: var(--muted); padding: 8px 12px; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ---------------- timeline ---------------- */
+
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+.tl-item { position: relative; padding: 0 0 16px; }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-item::before {
+  content: ""; position: absolute; left: -22px; top: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--border-strong);
+}
+.tl-item.done::before { background: var(--accent); border-color: var(--accent); }
+.tl-item.blocked::before { background: var(--danger); border-color: var(--danger); }
+.tl-item .t { font-size: 12.5px; font-weight: 620; }
+.tl-item .m { font-size: 11.5px; color: var(--muted); }
+
+/* ---------------- modal ---------------- */
+
+.modal {
+  position: fixed; inset: 0; background: rgba(20, 26, 22, .5);
+  display: none; align-items: flex-start; justify-content: center;
+  padding: 40px 16px; z-index: 100; overflow: auto;
+  backdrop-filter: blur(2px);
+}
+.modal.open { display: flex; }
+.modal-card {
+  background: var(--surface); border-radius: 12px; width: 100%; max-width: 640px;
+  box-shadow: 0 24px 70px -20px rgba(0, 0, 0, .5);
+  animation: pop .13s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.995); } }
+.modal-h { display: flex; justify-content: space-between; align-items: center; padding: 15px 18px; border-bottom: 1px solid var(--border); }
+.modal-h h3 { margin: 0; font-size: 14px; }
+.modal-b { padding: 18px; }
+.modal-f { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 18px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 12px 12px; }
+.x { border: 0; background: transparent; font-size: 18px; line-height: 1; color: var(--faint); cursor: pointer; padding: 4px; }
+.x:hover { color: var(--text); }
+
+/* ---------------- toast ---------------- */
+
+.toast-wrap { position: fixed; right: 18px; bottom: 18px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: #14211a; color: #eaf3ed; padding: 10px 14px; border-radius: 8px;
+  font-size: 12.5px; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5);
+  animation: slide .18s ease-out;
+}
+@keyframes slide { from { opacity: 0; transform: translateX(12px); } }
+
+/* ---------------- presentation mode ---------------- */
+
+body.present .side { display: none; }
+body.present .app { grid-template-columns: 1fr; }
+body.present .content { max-width: 1080px; margin: 0 auto; }
+
+/* ---------------- responsive ---------------- */
+
+@media (max-width: 980px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; flex-direction: row; align-items: center; overflow-x: auto; }
+  .brand { border-bottom: 0; border-right: 1px solid rgba(255,255,255,.07); }
+  .nav { flex-direction: row; padding: 6px; }
+  .nav .group { display: none; }
+  .side-foot { display: none; }
+  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: 1fr; }
+  .g2 { grid-template-columns: 1fr; }
+  .content { padding: 16px; }
+  .topbar { padding: 14px 16px; }
+}
+
+/* ---------------- print ---------------- */
+
+@media print {
+  body { background: #fff; font-size: 11px; }
+  .side, .topbar .actions, .no-print, .tabs { display: none !important; }
+  .app { display: block; }
+  .content { padding: 0; max-width: none; }
+  .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+  .modal { position: static; display: block; background: none; padding: 0; }
+  .modal-card { box-shadow: none; max-width: none; }
+}
+
+</style>
+<style>
+  :root { --accent: #0f5f6b; --accent-soft: #e4f0f1; --accent-line: #c8e0e3; --side: #0b1a1d; }
+
+  .pos { display: grid; grid-template-columns: 1fr 330px; gap: 14px; align-items: start; }
+  .prods { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .pcard {
+    background: #fff; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; cursor: pointer; text-align: left; font: inherit;
+    transition: border-color .1s, transform .05s, box-shadow .1s;
+  }
+  .pcard:hover { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pcard:active { transform: scale(.985); }
+  .pcard .nm { font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+  .pcard .ct { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; margin-top: 2px; }
+  .pcard .pr { font-size: 12.5px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .pcard .st { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .pcard.low .st { color: var(--danger); font-weight: 600; }
+
+  .cart { position: sticky; top: 76px; }
+  .cart-line { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+  .cart-line .nm { font-weight: 600; }
+  .qty { display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+  .qty button { border: 0; background: #fff; width: 24px; height: 24px; cursor: pointer; font-size: 14px; line-height: 1; color: var(--muted); }
+  .qty button:hover { background: var(--surface-2); color: var(--text); }
+  .qty span { min-width: 26px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pay button { padding: 8px 4px; font-size: 11.5px; }
+  .pay button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ticket { font-family: var(--mono); font-size: 12px; }
+  .top-row { display: grid; grid-template-columns: 26px 1fr auto auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .top-row:last-child { border-bottom: 0; }
+  @media (max-width: 900px) { .pos { grid-template-columns: 1fr; } .cart { position: static; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">POS</div>
+      <div><b>POS Retalho</b><span>Caixa, stock e fiado</span></div>
+    </div>
+    <nav class="nav">
+      <a data-view="resumo" data-title="Resumo" data-sub="Vendas, margem e dívida de clientes">
+        <span class="ic">◧</span> Resumo
+      </a>
+      <a data-view="caixa" data-title="Caixa" data-sub="Vender, receber e emitir talão">
+        <span class="ic">▣</span> Caixa
+      </a>
+      <a data-view="stock" data-title="Stock" data-sub="Existências, margem e reposição">
+        <span class="ic">▤</span> Stock
+      </a>
+      <a data-view="fiado" data-title="Fiado" data-sub="Conta-corrente dos clientes">
+        <span class="ic">◷</span> Fiado
+      </a>
+      <a href="index.html"><span class="ic">↩</span> Todos os produtos</a>
+    </nav>
+    <div class="side-foot">
+      Demonstração comercial · dados fictícios<br>
+      <a href="#" onclick="resetDemo();return false">Reiniciar demonstração</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Resumo</h1>
+        <div class="sub" id="page-sub">Vendas, margem e dívida de clientes</div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost sm" onclick="togglePresent()">Modo apresentação</button>
+        <button class="btn sm" onclick="openModal('sheet')">Ficha do produto</button>
+        <button class="btn primary sm" onclick="go('caixa')">▣ Abrir caixa</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ RESUMO ============ -->
+      <section data-panel="resumo">
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="card stat accent"><div class="k">Vendas hoje</div><div class="v" id="s-vendas">—</div><div class="d" id="s-tickets">—</div></div>
+          <div class="card stat"><div class="k">Margem do dia</div><div class="v" id="s-margem">—</div><div class="d up" id="s-margem-p">—</div></div>
+          <div class="card stat"><div class="k">Ticket médio</div><div class="v" id="s-ticket">—</div><div class="d">por venda</div></div>
+          <div class="card stat"><div class="k">Fiado em atraso</div><div class="v" id="s-fiado" style="color:var(--danger)">—</div><div class="d" id="s-fiado-d">—</div></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h2>Mais vendidos hoje</h2><span class="hint">por quantidade</span></div>
+            <div class="card-b" id="top-list"></div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-h"><h2>Stock a repor</h2><span class="hint" id="low-count">—</span></div>
+              <div class="card-b flush tw">
+                <table><thead><tr><th>Produto</th><th class="num">Stock</th><th class="num">Mínimo</th><th></th></tr></thead>
+                <tbody id="low-body"></tbody></table>
+              </div>
+            </div>
+            <div class="note">
+              <b>A pergunta que abre a conversa.</b> Quanto tem na rua em fiado, e quanto disso
+              já passou dos 30 dias? Se não souber o número, é por isso que precisa disto.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CAIXA ============ -->
+      <section data-panel="caixa" style="display:none">
+        <div class="pos">
+          <div class="stack">
+            <div class="card">
+              <div class="card-b" style="padding:10px">
+                <div class="row">
+                  <input id="busca" placeholder="Procurar produto ou ler código…" style="flex:1" oninput="renderProds()">
+                  <select id="fcat" style="width:150px" onchange="renderProds()">
+                    <option value="">Todas</option>
+                    <option>Alimentar</option><option>Limpeza</option><option>Bebidas</option><option>Papelaria</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="prods" id="grid"></div>
+          </div>
+
+          <div class="card cart">
+            <div class="card-h"><h2>Venda actual</h2><button class="btn ghost sm" onclick="limparCarrinho()">Limpar</button></div>
+            <div class="card-b">
+              <div id="cart-lines"><div class="empty">Toque num produto para começar.</div></div>
+
+              <hr class="sep">
+              <div class="spread" style="font-size:13px"><span class="muted">Artigos</span><span id="c-qty">0</span></div>
+              <div class="spread" style="font-size:20px;font-weight:720;margin-top:4px"><span>Total</span><span id="c-total">0 Kz</span></div>
+
+              <hr class="sep">
+              <div class="small muted" style="margin-bottom:6px">Pagamento</div>
+              <div class="pay" id="pay">
+                <button class="btn on" data-pay="Dinheiro" onclick="setPay(this)">Dinheiro</button>
+                <button class="btn" data-pay="Multicaixa" onclick="setPay(this)">Multicaixa</button>
+                <button class="btn" data-pay="Fiado" onclick="setPay(this)">Fiado</button>
+              </div>
+              <div id="fiado-box" style="display:none;margin-top:8px">
+                <select id="c-client"></select>
+              </div>
+
+              <button class="btn primary" style="width:100%;margin-top:12px;padding:11px" onclick="emitir()">Emitir talão</button>
+              <div class="small faint center" style="margin-top:6px">Talão comunicado à AGT automaticamente</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ STOCK ============ -->
+      <section data-panel="stock" style="display:none">
+        <div class="card">
+          <div class="card-h">
+            <h2>Existências</h2>
+            <div class="row">
+              <input id="qstock" placeholder="Procurar…" style="width:200px" oninput="renderStock()">
+              <label class="row small" style="gap:5px;cursor:pointer">
+                <input type="checkbox" id="so-low" onchange="renderStock()" style="width:15px;height:15px"> só a repor
+              </label>
+            </div>
+          </div>
+          <div class="card-b flush tw">
+            <table>
+              <thead><tr><th>Produto</th><th>Categoria</th><th class="num">Custo</th><th class="num">Preço</th><th class="num">Margem</th><th class="num">Stock</th><th class="num">Mín.</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="stock-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ FIADO ============ -->
+      <section data-panel="fiado" style="display:none">
+        <div class="grid g3" style="margin-bottom:14px">
+          <div class="card stat"><div class="k">Total em fiado</div><div class="v" id="f-total">—</div><div class="d" id="f-n">—</div></div>
+          <div class="card stat"><div class="k">Vencido (30+ dias)</div><div class="v" id="f-venc" style="color:var(--danger)">—</div><div class="d">a cobrar</div></div>
+          <div class="card stat"><div class="k">Recebido este mês</div><div class="v" id="f-rec">—</div><div class="d up">via caixa</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><h2>Conta-corrente de clientes</h2><span class="hint">clique para receber</span></div>
+          <div class="card-b flush tw">
+            <table>
+              <thead><tr><th>Cliente</th><th>Telefone</th><th class="num">Saldo</th><th class="num">Último movimento</th><th class="num">Dias</th><th>Estado</th><th></th></tr></thead>
+              <tbody id="fiado-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- talão -->
+<div class="modal" id="recibo">
+  <div class="modal-card" style="max-width:380px">
+    <div class="modal-h"><h3>Talão emitido</h3><button class="x" data-close="recibo">×</button></div>
+    <div class="modal-b" id="recibo-body"></div>
+    <div class="modal-f"><button class="btn no-print" data-close="recibo">Fechar</button><button class="btn no-print" onclick="window.print()">Imprimir</button></div>
+  </div>
+</div>
+
+<!-- receber fiado -->
+<div class="modal" id="receber">
+  <div class="modal-card" style="max-width:420px">
+    <div class="modal-h"><h3 id="rc-title">Receber</h3><button class="x" data-close="receber">×</button></div>
+    <div class="modal-b stack">
+      <div class="field"><label>Valor a receber (Kz)</label><input id="rc-val" type="number" step="100"></div>
+      <div class="small muted" id="rc-hint"></div>
+    </div>
+    <div class="modal-f">
+      <button class="btn" data-close="receber">Cancelar</button>
+      <button class="btn primary" onclick="confirmarRecebimento()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ficha -->
+<div class="modal" id="sheet">
+  <div class="modal-card">
+    <div class="modal-h"><h3>POS Retalho — ficha do produto</h3><button class="x" data-close="sheet">×</button></div>
+    <div class="modal-b">
+      <h4 style="margin:0 0 4px;font-size:15px">A loja sabe, ao fim do dia, quanto ganhou e quem lhe deve.</h4>
+      <p class="small muted" style="margin-top:0">Caixa, stock com margem e conta-corrente de clientes. Simples o suficiente para a equipa usar no primeiro dia.</p>
+      <table style="margin:10px 0">
+        <thead><tr><th>Módulo</th><th>Âmbito</th></tr></thead>
+        <tbody>
+          <tr><td><b>Caixa</b></td><td>Venda rápida, vários pagamentos, talão, fecho de caixa</td></tr>
+          <tr><td><b>Stock</b></td><td>Existências, custo, margem por artigo, alerta de reposição</td></tr>
+          <tr><td><b>Fiado</b></td><td>Conta-corrente, limite, aging, recebimentos</td></tr>
+          <tr><td><b>Compras</b></td><td>Entradas de stock e custo médio (fase 2)</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin:10px 0"><b>Métrica de sucesso:</b> fechar o caixa em menos de 10 minutos e reduzir o fiado vencido em 25% em 90 dias.</div>
+      <p class="small" style="margin-bottom:4px"><b>Instalação indicativa:</b> 550.000 Kz + 55.000 Kz/mês. 5 dias úteis.</p>
+      <p class="small muted" style="margin:0"><b>Não inclui:</b> compras e fornecedores (fase 2), contabilidade, multicaixa físico, leitor de código de barras.</p>
+    </div>
+    <div class="modal-f"><button class="btn no-print" data-close="sheet">Fechar</button><button class="btn no-print" onclick="window.print()">Imprimir</button></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Helpers partilhados — demos de produto
+   Sem dependências.
+   ============================================================ */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+/* ---------- persistência local ---------- */
+
+function store(key, fallback) {
+  let data;
+  try {
+    data = JSON.parse(localStorage.getItem(key));
+  } catch (e) {
+    data = null;
+  }
+  if (!data || typeof data !== 'object') data = structuredClone(fallback);
+  return {
+    get all() { return data; },
+    set(v) { data = v; save(); return data; },
+    save() { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {} },
+    reset() { data = structuredClone(fallback); save(); return data; }
+  };
+}
+
+/* ---------- formatação ---------- */
+
+const fmt = {
+  kz(n) {
+    const v = Number(n) || 0;
+    return v.toLocaleString('pt-PT', { maximumFractionDigits: 0 }) + ' Kz';
+  },
+  num(n, d = 0) {
+    return (Number(n) || 0).toLocaleString('pt-PT', {
+      minimumFractionDigits: d, maximumFractionDigits: d
+    });
+  },
+  date(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T00:00:00Z');
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString('pt-PT', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
+  },
+  short(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T00:00:00Z');
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString('pt-PT', { timeZone: 'UTC', day: '2-digit', month: '2-digit' });
+  },
+  addDays(iso, n) {
+    const d = new Date(iso + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  },
+  today() {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+};
+
+/* ---------- ids ---------- */
+
+let _seq = Date.now() % 100000;
+function uid(prefix = '') {
+  _seq += 1;
+  return prefix + String(_seq).slice(-6);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+/* ---------- toast ---------- */
+
+function toast(msg, ms = 2600) {
+  let wrap = $('.toast-wrap');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = 'toast-wrap';
+    document.body.appendChild(wrap);
+  }
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = 'opacity .25s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 260);
+  }, ms);
+}
+
+/* ---------- modais ---------- */
+
+function openModal(id) {
+  const m = typeof id === 'string' ? document.getElementById(id) : id;
+  if (m) m.classList.add('open');
+}
+function closeModal(id) {
+  const m = typeof id === 'string' ? document.getElementById(id) : id;
+  if (m) m.classList.remove('open');
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-close]');
+  if (t) closeModal(t.getAttribute('data-close') || t.closest('.modal'));
+  if (e.target.classList.contains('modal')) e.target.classList.remove('open');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') $$('.modal.open').forEach(m => m.classList.remove('open'));
+});
+
+/* ---------- navegação de vistas ---------- */
+
+function setupViews() {
+  const links = $$('.nav a[data-view]');
+  const views = $$('[data-panel]');
+  function show(name) {
+    views.forEach(v => {
+      v.style.display = v.getAttribute('data-panel') === name ? '' : 'none';
+    });
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('data-view') === name));
+    const active = links.find(a => a.getAttribute('data-view') === name);
+    if (active) {
+      const title = active.getAttribute('data-title') || active.textContent.trim();
+      const h = $('#page-title');
+      if (h) h.textContent = title;
+      const s = active.getAttribute('data-sub');
+      const sub = $('#page-sub');
+      if (sub && s) sub.textContent = s;
+    }
+    window.scrollTo({ top: 0 });
+    document.dispatchEvent(new CustomEvent('viewchange', { detail: name }));
+  }
+  links.forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    show(a.getAttribute('data-view'));
+  }));
+  const first = links[0];
+  if (first) show(first.getAttribute('data-view'));
+  return show;
+}
+
+/* ---------- modo apresentação ---------- */
+
+function togglePresent() {
+  document.body.classList.toggle('present');
+  const on = document.body.classList.contains('present');
+  toast(on ? 'Modo apresentação (Esc para sair)' : 'Modo normal');
+}
+
+/* ---------- exportação ---------- */
+
+function downloadJSON(name, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function downloadCSV(name, rows, sep = ';') {
+  const body = rows.map(r => r.map(c => {
+    const s = String(c ?? '');
+    return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(sep)).join('\r\n');
+  const blob = new Blob(['\uFEFF' + body], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- código visual (não é QR real — é um código de lote) ---------- */
+
+function lotCodeSVG(code, size = 96) {
+  let h = 2166136261;
+  for (let i = 0; i < code.length; i++) {
+    h ^= code.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const n = 11, cell = size / n, cells = [];
+  let x = h >>> 0;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      x ^= x << 13; x ^= x >>> 17; x ^= x << 5; x >>>= 0;
+      if (x % 100 < 45) cells.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}"/>`);
+    }
+  }
+  // marcadores de canto, para parecer um código legível
+  const m = cell * 3;
+  const finder = (px, py) => `<rect x="${px}" y="${py}" width="${m}" height="${m}" fill="none" stroke="#000" stroke-width="${cell}"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Código de lote ${esc(code)}">
+    <rect width="${size}" height="${size}" fill="#fff"/>
+    <g fill="#111">${cells.join('')}</g>
+    ${finder(0, 0)}${finder(size - m, 0)}${finder(0, size - m)}
+  </svg>`;
+}
+
+/* ---------- data de hoje legível ---------- */
+
+function todayLong() {
+  return new Date().toLocaleDateString('pt-PT', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+}
+
+</script>
+<script>
+/* ================= estado ================= */
+
+const CATS = ['Alimentar', 'Limpeza', 'Bebidas', 'Papelaria'];
+
+const SEED = {
+  products: [
+    { id:'p1',  nm:'Arroz agulha 5 kg',        cat:'Alimentar', custo:5200, preco:6500, stock:34, min:12, un:'saco' },
+    { id:'p2',  nm:'Óleo de girassol 1 L',     cat:'Alimentar', custo:1450, preco:1800, stock:48, min:20, un:'garrafa' },
+    { id:'p3',  nm:'Açúcar 1 kg',              cat:'Alimentar', custo:950,  preco:1200, stock:60, min:25, un:'kg' },
+    { id:'p4',  nm:'Farinha de milho 1 kg',    cat:'Alimentar', custo:700,  preco:900,  stock:9,  min:20, un:'kg' },
+    { id:'p5',  nm:'Feijão manteiga 1 kg',     cat:'Alimentar', custo:1200, preco:1500, stock:26, min:15, un:'kg' },
+    { id:'p6',  nm:'Leite em pó 400 g',        cat:'Alimentar', custo:3100, preco:3800, stock:18, min:10, un:'lata' },
+    { id:'p7',  nm:'Sabão de lavar 200 g',     cat:'Limpeza',   custo:330,  preco:450,  stock:75, min:30, un:'barra' },
+    { id:'p8',  nm:'Detergente 500 ml',        cat:'Limpeza',   custo:920,  preco:1200, stock:5,  min:15, un:'frasco' },
+    { id:'p9',  nm:'Lixívia 1 L',              cat:'Limpeza',   custo:680,  preco:900,  stock:22, min:10, un:'garrafa' },
+    { id:'p10', nm:'Água mineral 1,5 L',       cat:'Bebidas',   custo:280,  preco:400,  stock:120,min:48, un:'garrafa' },
+    { id:'p11', nm:'Sumo de laranja 1 L',      cat:'Bebidas',   custo:1150, preco:1500, stock:31, min:12, un:'pacote' },
+    { id:'p12', nm:'Pilhas AA (par)',          cat:'Papelaria', custo:850,  preco:1200, stock:14, min:10, un:'par' },
+    { id:'p13', nm:'Caderno 100 folhas',       cat:'Papelaria', custo:520,  preco:800,  stock:40, min:15, un:'unid.' },
+    { id:'p14', nm:'Esferográfica azul',       cat:'Papelaria', custo:120,  preco:250,  stock:3,  min:20, un:'unid.' }
+  ],
+  clients: [
+    { id:'c1', nm:'Dona Esperança',      tel:'923 114 552', saldo:12400, ultimo:'2026-10-29' },
+    { id:'c2', nm:'Sr. Kiala Domingos',  tel:'936 220 118', saldo:8900,  ultimo:'2026-10-02' },
+    { id:'c3', nm:'Cantina do Bairro',   tel:'991 447 203', saldo:45000, ultimo:'2026-11-20' },
+    { id:'c4', nm:'Sra. Ndala',          tel:'924 883 017', saldo:3200,  ultimo:'2026-11-24' },
+    { id:'c5', nm:'Sr. Augusto Tchipa',  tel:'933 552 641', saldo:0,     ultimo:'2026-11-27' }
+  ],
+  vendasDia: 128400,
+  ticketsDia: 11,
+  recebidoMes: 86000
+};
+
+const db = store('demo_pos_v1', SEED);
+let cart = [];
+let pay = 'Dinheiro';
+
+/* ================= helpers ================= */
+
+const prod = id => db.all.products.find(p => p.id === id);
+const margemPct = p => p.preco > 0 ? (p.preco - p.custo) / p.preco * 100 : 0;
+const dias = iso => Math.max(0, Math.round((Date.now() - Date.parse(iso + 'T00:00:00Z')) / 86400000));
+
+function cartTotals() {
+  let total = 0, custo = 0;
+  cart.forEach(l => {
+    const p = prod(l.pid);
+    total += p.preco * l.qty;
+    custo += p.custo * l.qty;
+  });
+  return { total, custo, margem: total - custo };
+}
+
+/* ================= render ================= */
+
+function renderAll() {
+  const t = cartTotals();
+  const margemDia = db.all.vendasDia * 0.21; // margem média histórica do dia
+  $('#s-vendas').textContent = fmt.kz(db.all.vendasDia);
+  $('#s-tickets').textContent = db.all.ticketsDia + ' talões emitidos';
+  $('#s-margem').textContent = fmt.kz(margemDia);
+  $('#s-margem-p').textContent = '≈ 21% do volume';
+  $('#s-ticket').textContent = fmt.kz(db.all.ticketsDia ? db.all.vendasDia / db.all.ticketsDia : 0);
+
+  const fiado = db.all.clients.reduce((s, c) => s + c.saldo, 0);
+  const venc = db.all.clients.filter(c => dias(c.ultimo) > 30).reduce((s, c) => s + c.saldo, 0);
+  $('#s-fiado').textContent = fmt.kz(venc);
+  $('#s-fiado-d').textContent = fmt.kz(fiado) + ' no total';
+
+  renderProds();
+  renderCart();
+  renderStock();
+  renderFiado(venc, fiado);
+  fillClients();
+}
+
+function renderProds() {
+  const q = ($('#busca')?.value || '').toLowerCase();
+  const c = $('#fcat')?.value || '';
+  const list = db.all.products
+    .filter(p => !c || p.cat === c)
+    .filter(p => !q || p.nm.toLowerCase().includes(q));
+
+  $('#grid').innerHTML = list.map(p => `
+    <button class="pcard ${p.stock <= p.min ? 'low' : ''}" onclick="addCart('${p.id}')">
+      <div class="nm">${esc(p.nm)}</div>
+      <div class="ct">${esc(p.cat)}</div>
+      <div class="pr">${fmt.kz(p.preco)}</div>
+      <div class="st">${p.stock} ${esc(p.un)}${p.stock <= p.min ? ' · a repor' : ''}</div>
+    </button>`).join('') || `<div class="empty">Sem produtos.</div>`;
+}
+
+function renderCart() {
+  if (!cart.length) {
+    $('#cart-lines').innerHTML = '<div class="empty">Toque num produto para começar.</div>';
+  } else {
+    $('#cart-lines').innerHTML = cart.map(l => {
+      const p = prod(l.pid);
+      return `<div class="cart-line">
+        <div class="nm">${esc(p.nm)}</div>
+        <div class="right" style="font-weight:600">${fmt.kz(p.preco * l.qty)}</div>
+        <div class="row" style="gap:6px">
+          <div class="qty">
+            <button onclick="chQty('${l.pid}',-1)">−</button><span>${l.qty}</span><button onclick="chQty('${l.pid}',1)">+</button>
+          </div>
+          <span class="small faint">${fmt.kz(p.preco)} / ${esc(p.un)}</span>
+        </div>
+        <div class="right"><button class="btn ghost sm" onclick="delLine('${l.pid}')">×</button></div>
+      </div>`;
+    }).join('');
+  }
+  const t = cartTotals();
+  $('#c-qty').textContent = cart.reduce((s, l) => s + l.qty, 0);
+  $('#c-total').textContent = fmt.kz(t.total);
+}
+
+function renderStock() {
+  const q = ($('#qstock')?.value || '').toLowerCase();
+  const low = $('#so-low')?.checked;
+  const list = db.all.products
+    .filter(p => !q || p.nm.toLowerCase().includes(q))
+    .filter(p => !low || p.stock <= p.min);
+
+  $('#stock-body').innerHTML = list.map(p => {
+    const m = margemPct(p);
+    return `<tr>
+      <td><b>${esc(p.nm)}</b></td>
+      <td class="small muted">${esc(p.cat)}</td>
+      <td class="num">${fmt.kz(p.custo)}</td>
+      <td class="num">${fmt.kz(p.preco)}</td>
+      <td class="num" style="color:${m < 15 ? 'var(--danger)' : 'var(--ok)'}">${m.toFixed(0)}%</td>
+      <td class="num"><b>${p.stock}</b></td>
+      <td class="num muted">${p.min}</td>
+      <td>${p.stock <= p.min ? '<span class="badge err">Repor</span>' : '<span class="badge ok">OK</span>'}</td>
+      <td class="right"><button class="btn sm" onclick="repor('${p.id}')">+ 10</button></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="9"><div class="empty">Sem produtos.</div></td></tr>`;
+
+  const lowList = db.all.products.filter(p => p.stock <= p.min);
+  $('#low-count').textContent = lowList.length + ' artigos';
+  $('#low-body').innerHTML = lowList.map(p => `
+    <tr><td>${esc(p.nm)}</td><td class="num">${p.stock}</td><td class="num muted">${p.min}</td>
+    <td class="right"><button class="btn sm" onclick="repor('${p.id}')">Repor</button></td></tr>`).join('')
+    || `<tr><td colspan="4"><div class="empty">Nada a repor.</div></td></tr>`;
+
+  // top vendidos (simulado a partir de vendas do dia)
+  const top = [...db.all.products].slice(0, 5).map((p, i) => ({
+    nm: p.nm, q: [18, 12, 9, 7, 5][i] || 3, v: p.preco * ([18, 12, 9, 7, 5][i] || 3)
+  })).sort((a, b) => b.q - a.q);
+  $('#top-list').innerHTML = top.map((t, i) => `
+    <div class="top-row">
+      <span class="faint small">${i + 1}</span>
+      <span>${esc(t.nm)}</span>
+      <span class="badge neutral plain">${t.q} un</span>
+      <span class="right" style="font-weight:600">${fmt.kz(t.v)}</span>
+    </div>`).join('');
+}
+
+function renderFiado(venc, total) {
+  $('#f-total').textContent = fmt.kz(total);
+  $('#f-n').textContent = db.all.clients.filter(c => c.saldo > 0).length + ' clientes com saldo';
+  $('#f-venc').textContent = fmt.kz(venc);
+  $('#f-rec').textContent = fmt.kz(db.all.recebidoMes);
+
+  $('#fiado-body').innerHTML = db.all.clients.map(c => {
+    const d = dias(c.ultimo);
+    const st = c.saldo === 0 ? '<span class="badge ok">Em dia</span>'
+      : d > 30 ? '<span class="badge err">Vencido</span>'
+      : '<span class="badge pend">Corrente</span>';
+    return `<tr>
+      <td><b>${esc(c.nm)}</b></td>
+      <td class="mono small">${esc(c.tel)}</td>
+      <td class="num"><b>${fmt.kz(c.saldo)}</b></td>
+      <td class="num small">${fmt.short(c.ultimo)}</td>
+      <td class="num">${d}</td>
+      <td>${st}</td>
+      <td class="right">${c.saldo > 0 ? `<button class="btn sm" onclick="abrirReceber('${c.id}')">Receber</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+function fillClients() {
+  const sel = $('#c-client');
+  if (!sel) return;
+  sel.innerHTML = db.all.clients.map(c => `<option value="${c.id}">${esc(c.nm)} — ${fmt.kz(c.saldo)}</option>`).join('');
+}
+
+/* ================= caixa ================= */
+
+function addCart(pid) {
+  const p = prod(pid);
+  if (p.stock <= 0) { toast('Sem stock'); return; }
+  const l = cart.find(x => x.pid === pid);
+  if (l) {
+    if (l.qty >= p.stock) { toast('Stock insuficiente'); return; }
+    l.qty++;
+  } else cart.push({ pid, qty: 1 });
+  renderCart();
+}
+
+function chQty(pid, d) {
+  const l = cart.find(x => x.pid === pid);
+  if (!l) return;
+  const p = prod(pid);
+  l.qty += d;
+  if (l.qty <= 0) cart = cart.filter(x => x.pid !== pid);
+  else if (l.qty > p.stock) { l.qty = p.stock; toast('Stock insuficiente'); }
+  renderCart();
+}
+
+function delLine(pid) { cart = cart.filter(x => x.pid !== pid); renderCart(); }
+
+function limparCarrinho() { cart = []; renderCart(); }
+
+function setPay(btn) {
+  pay = btn.dataset.pay;
+  $$('#pay button').forEach(b => b.classList.toggle('on', b === btn));
+  $('#fiado-box').style.display = pay === 'Fiado' ? '' : 'none';
+}
+
+function emitir() {
+  if (!cart.length) { toast('Carrinho vazio'); return; }
+  const t = cartTotals();
+  if (pay === 'Fiado') {
+    const c = db.all.clients.find(x => x.id === $('#c-client').value);
+    if (!c) { toast('Escolha o cliente do fiado'); return; }
+    c.saldo += t.total;
+    c.ultimo = fmt.today();
+  }
+  cart.forEach(l => { prod(l.pid).stock -= l.qty; });
+  db.all.vendasDia += t.total;
+  db.all.ticketsDia += 1;
+  db.save();
+
+  const linhas = cart.map(l => {
+    const p = prod(l.pid);
+    return `<tr><td>${esc(p.nm)}</td><td class="num">${l.qty}</td><td class="num">${fmt.kz(p.preco * l.qty)}</td></tr>`;
+  }).join('');
+
+  $('#recibo-body').innerHTML = `
+    <div class="ticket">
+      <div class="center" style="margin-bottom:8px">
+        <b>MERCEARIA CENTRAL</b><br>
+        <span class="faint">Lubango · NIF 5000000001</span><br>
+        <span class="faint">${new Date().toLocaleString('pt-PT')}</span>
+      </div>
+      <hr class="sep">
+      <table style="margin:0"><tbody>${linhas}</tbody></table>
+      <hr class="sep">
+      <div class="spread"><span>Total</span><b>${fmt.kz(t.total)}</b></div>
+      <div class="spread"><span>Pagamento</span><span>${pay}</span></div>
+      ${pay === 'Fiado' ? `<div class="spread"><span>Cliente</span><span>${esc(db.all.clients.find(c => c.id === $('#c-client').value).nm)}</span></div>` : ''}
+      <hr class="sep">
+      <div class="center faint">Documento certificado · AGT<br>Obrigado pela preferência</div>
+    </div>`;
+  openModal('recibo');
+
+  cart = [];
+  renderCart(); renderAll();
+  toast('Venda registada · ' + fmt.kz(t.total));
+}
+
+function repor(id) {
+  const p = prod(id);
+  p.stock += 10;
+  db.save(); renderAll();
+  toast(p.nm + ': +10 ' + p.un);
+}
+
+/* ================= fiado ================= */
+
+let receberId = null;
+
+function abrirReceber(id) {
+  const c = db.all.clients.find(x => x.id === id);
+  receberId = id;
+  $('#rc-title').textContent = 'Receber — ' + c.nm;
+  $('#rc-val').value = c.saldo;
+  $('#rc-hint').textContent = 'Saldo actual: ' + fmt.kz(c.saldo) + ' · último movimento há ' + dias(c.ultimo) + ' dias';
+  openModal('receber');
+}
+
+function confirmarRecebimento() {
+  const c = db.all.clients.find(x => x.id === receberId);
+  const v = Number($('#rc-val').value) || 0;
+  if (v <= 0) { toast('Valor inválido'); return; }
+  if (v > c.saldo) { toast('Valor superior ao saldo'); return; }
+  c.saldo -= v;
+  c.ultimo = fmt.today();
+  db.all.recebidoMes += v;
+  db.save(); renderAll();
+  closeModal('receber');
+  toast('Recebido ' + fmt.kz(v) + ' de ' + c.nm);
+}
+
+/* ================= arranque ================= */
+
+let go;
+function resetDemo() {
+  if (!confirm('Repor os dados de demonstração?')) return;
+  db.reset(); cart = []; pay = 'Dinheiro';
+  renderAll(); toast('Demonstração reposta');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  go = setupViews();
+  document.addEventListener('viewchange', e => {
+    if (e.detail === 'caixa') { renderProds(); renderCart(); }
+  });
+  renderAll();
+});
+</script>
+</body>
+</html>

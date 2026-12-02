@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichas de produto — 5 soluções</title>
+<style>
+  :root {
+    --ink: #15211b; --muted: #5f6c65; --faint: #8d9993;
+    --line: #d9d7cf; --green: #1f5c46; --green-soft: #e8f0eb;
+    --bg: #e7e7e4; --red: #a83232; --amber: #8a6a1f;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 14px; -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- barra de ecrã ---------- */
+  .bar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 20px; background: #fff; border-bottom: 1px solid var(--line);
+  }
+  .bar b { font-size: 13px; letter-spacing: -.01em; }
+  .bar .muted { color: var(--faint); font-size: 11.5px; }
+  .bar .sp { flex: 1; }
+  .btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 7px 13px; border-radius: 5px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--green); }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #174936; }
+
+  .stage { padding: 24px 16px 60px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+
+  /* ---------- ficha ---------- */
+  .ficha {
+    width: 210mm; min-height: 297mm; background: #fff;
+    padding: 15mm 15mm 12mm; position: relative;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 18px 50px -20px rgba(0,0,0,.3);
+    display: flex; flex-direction: column; font-size: 9.4pt; line-height: 1.45;
+  }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--green); padding-bottom: 9px; }
+  .top .num {
+    font-family: var(--mono); font-size: 8pt; letter-spacing: .1em; color: var(--green);
+    border: 1px solid var(--green); border-radius: 3px; padding: 2px 6px; display: inline-block; margin-bottom: 6px;
+  }
+  .top h1 { font-size: 20pt; margin: 0; letter-spacing: -.025em; line-height: 1.05; }
+  .top .tag { font-size: 10pt; color: var(--muted); margin-top: 3px; }
+  .top .who { text-align: right; font-size: 7.4pt; color: var(--faint); line-height: 1.6; }
+  .top .who b { display: block; color: var(--ink); font-size: 8.4pt; letter-spacing: .02em; }
+
+  .lead { font-size: 10pt; margin: 10px 0 0; color: #2d3a34; }
+
+  h2 {
+    font-size: 7.4pt; text-transform: uppercase; letter-spacing: .11em;
+    color: var(--green); margin: 16px 0 6px; font-weight: 700;
+  }
+  h2:first-of-type { margin-top: 14px; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .cols.wide { grid-template-columns: 1.15fr .85fr; }
+
+  ul { margin: 0; padding-left: 14px; }
+  li { margin-bottom: 3.5px; }
+  li b { font-weight: 650; }
+
+  .pain li::marker { color: var(--red); }
+  .no li { color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font-size: 6.8pt; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--faint); border-bottom: 1px solid #9aa49e; padding: 4px 6px; font-weight: 700;
+  }
+  td { padding: 5.5px 6px; border-bottom: 1px solid #eae8e1; vertical-align: top; font-size: 8.8pt; }
+  td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tr.hl td { background: var(--green-soft); }
+  tr.hl td:first-child { font-weight: 700; }
+  .tag-mini {
+    display: inline-block; font-size: 6.4pt; text-transform: uppercase; letter-spacing: .07em;
+    background: var(--green); color: #fff; border-radius: 2px; padding: 1px 4px; margin-left: 4px; vertical-align: 1px;
+  }
+
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 8.6pt; }
+  .kv span { color: var(--faint); font-size: 7.4pt; text-transform: uppercase; letter-spacing: .05em; padding-top: 1px; }
+  .kv b { font-weight: 600; }
+
+  .demo {
+    background: #f7f7f3; border-left: 2px solid var(--green);
+    padding: 8px 11px; font-size: 8.5pt; margin-top: 12px;
+  }
+  .demo b { display: block; font-size: 6.8pt; text-transform: uppercase; letter-spacing: .09em; color: var(--faint); margin-bottom: 3px; }
+
+  .quote { font-size: 9pt; font-style: italic; color: #33413a; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
+
+  .foot {
+    margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; font-size: 7.2pt; color: var(--faint);
+  }
+  .foot b { color: var(--ink); font-weight: 600; }
+
+  .flag { color: var(--amber); }
+
+  @media (max-width: 900px) {
+    .stage { padding: 12px; }
+    .ficha { width: 100%; min-height: 0; padding: 22px; }
+    .cols, .cols.wide { grid-template-columns: 1fr; }
+    .top .who { display: none; }
+  }
+
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .bar { display: none !important; }
+    .stage { padding: 0; gap: 0; display: block; }
+    .ficha {
+      width: 210mm; min-height: 297mm; box-shadow: none; margin: 0;
+      padding: 13mm 14mm 11mm; break-after: page; page-break-after: always;
+    }
+    .ficha:last-child { break-after: auto; page-break-after: auto; }
+    table, .demo, .quote { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <b>Fichas de produto</b>
+  <span class="muted">5 páginas A4 · deixar na reunião, uma por dor</span>
+  <span class="sp"></span>
+  <span class="muted">Contacto: a confirmar</span>
+  <button class="btn primary" onclick="window.print()">Imprimir / PDF</button>
+</div>
+
+<div class="stage">
+
+  <!-- ============ 01 CONFORMIDADE ============ -->
+  <article class="ficha">
+    <header class="top">
+      <div>
+        <span class="num">01</span>
+        <h1>Conformidade 2027</h1>
+        <div class="tag">Facturação que a AGT aceita. Sem sustos em Janeiro.</div>
+      </div>
+      <div class="who">
+        <b>a confirmar</b>
+        Software e serviços<br>Lubango, Huíla
+      </div>
+    </header>
+
+    <p class="lead">A obrigação de facturação electrónica chega ao Regime Geral e Simplificado do IVA a 1 de Janeiro de 2027. Emitir à pressa em Dezembro não é plano. Este é.</p>
+
+    <div class="cols">
+      <div>
+        <h2>A dor</h2>
+        <ul class="pain">
+          <li>Facturas emitidas fora do sistema, sem série nem numeração controlada.</li>
+          <li>O contabilista pede o ficheiro e ninguém sabe onde está.</li>
+          <li>Documentos anulados sem rasto — o primeiro problema numa inspecção.</li>
+          <li>Software comprado, mas ninguém formado para o usar.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>O que faz</h2>
+        <ul>
+          <li>Emissão de facturas, recibos e notas de crédito com séries correctas.</li>
+          <li>Comunicação e estado de cada documento, num só ecrã.</li>
+          <li>Anulação com motivo registado, sem apagar histórico.</li>
+          <li>Exportação para o contabilista (SAF-T e CSV).</li>
+          <li>Checklist de conformidade com o que falta fazer.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Investimento</h2>
+    <table>
+      <thead><tr><th>Nível</th><th>Para quem</th><th class="n">Instalação</th><th class="n">Mensal</th><th class="n">Prazo</th></tr></thead>
+      <tbody>
+        <tr><td>Essencial</td><td>1–3 utilizadores, sem stock</td><td class="n">450.000 Kz</td><td class="n">45.000 Kz</td><td class="n">3 dias</td></tr>
+        <tr class="hl"><td>Operação <span class="tag-mini">recomendado</span></td><td>3–10 utilizadores, com stock e crédito</td><td class="n">850.000 Kz</td><td class="n">95.000 Kz</td><td class="n">5 dias</td></tr>
+        <tr><td>Grupo</td><td>10+ utilizadores, multi-unidade</td><td class="n">1.800.000 Kz</td><td class="n">180.000 Kz</td><td class="n">15 dias</td></tr>
+      </tbody>
+    </table>
+
+    <div class="cols">
+      <div>
+        <h2>Inclui</h2>
+        <ul>
+          <li>Diagnóstico de 2h e migração até 3 ficheiros.</li>
+          <li>Configuração fiscal com o contabilista.</li>
+          <li>Duas formações de 2h e duas visitas em 30 dias.</li>
+          <li>Dossiê do contabilista.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Não inclui</h2>
+        <ul class="no">
+          <li>Contabilidade ou actos de contabilista.</li>
+          <li>Licença do software certificado (contratada à parte).</li>
+          <li>Hardware, rede e internet.</li>
+          <li>Integrações não listadas.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="demo">
+      <b>O que se vê na demo</b>
+      Emissão de uma factura, comunicação simulada, anulação com motivo, checklist e exportação. 5 minutos, sem instalar nada.
+    </div>
+
+    <p class="quote">“Não vendo a factura. Vendo a manhã de 2 de Janeiro em que a equipa emite sem me telefonar.”</p>
+
+    <footer class="foot">
+      <span><b>Conformidade 2027</b> · produto 01 de 05</span>
+      <span>Valores sem IVA · proposta válida 15 dias</span>
+    </footer>
+  </article>
+
+  <!-- ============ 02 YOBATRACE ============ -->
+  <article class="ficha">
+    <header class="top">
+      <div>
+        <span class="num">02</span>
+        <h1>YobaTrace</h1>
+        <div class="tag">Do campo ao cliente. Cada lote, com prova.</div>
+      </div>
+      <div class="who">
+        <b>a confirmar</b>
+        Software e serviços<br>Lubango, Huíla
+      </div>
+    </header>
+
+    <p class="lead">Para quem produz, transforma ou distribui e precisa de dizer — com documentos — de onde veio o produto que está a entregar. Rastreabilidade não é relatório bonito: é o que evita um lote inteiro bloqueado sem explicação.</p>
+
+    <div class="cols">
+      <div>
+        <h2>A dor</h2>
+        <ul class="pain">
+          <li>Um cliente devolve um lote e não se sabe que parcela o produziu.</li>
+          <li>O caderno tem a resposta, mas está na sala ao lado e molhado.</li>
+          <li>Perdas entre colheita e expedição sem número — logo, sem culpado e sem correcção.</li>
+          <li>Auditoria de comprador pede histórico de 6 meses. Não existe.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>O que faz</h2>
+        <ul>
+          <li>Lotes com código, parcela, data e responsável.</li>
+          <li>Timeline de produção em 7 etapas, com estado visível.</li>
+          <li>Laudo de qualidade com bloqueio e aprovação registada.</li>
+          <li>Rastreio inverso: do cliente de volta à parcela.</li>
+          <li>Ficha de lote imprimível para acompanhar a carga.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Investimento</h2>
+    <table>
+      <thead><tr><th>Fase</th><th>Âmbito</th><th class="n">Valor</th><th class="n">Prazo</th></tr></thead>
+      <tbody>
+        <tr><td>Diagnóstico profundo</td><td>5 entrevistas, mapa de perdas, arquitectura</td><td class="n">450.000 Kz</td><td class="n">2 semanas</td></tr>
+        <tr class="hl"><td>Piloto <span class="tag-mini">1 unidade</span></td><td>7 etapas, lotes, laudo, rastreio inverso</td><td class="n">3.500.000 – 5.000.000 Kz</td><td class="n">6–8 semanas</td></tr>
+        <tr><td>Mensalidade do piloto</td><td>Suporte, evolução e formação contínua</td><td class="n">350.000 Kz/mês</td><td class="n">—</td></tr>
+        <tr><td>Rollout</td><td>Por unidade adicional (até 7)</td><td class="n">10 – 15 M Kz</td><td class="n">4–6 meses</td></tr>
+      </tbody>
+    </table>
+
+    <div class="cols">
+      <div>
+        <h2>Inclui</h2>
+        <ul>
+          <li>Diagnóstico profundo dedutível no piloto.</li>
+          <li>Configuração das etapas reais da unidade.</li>
+          <li>Formação de qualidade, produção e expedição.</li>
+          <li>90 dias de acompanhamento no piloto.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Não inclui</h2>
+        <ul class="no">
+          <li>Balanças, leitores ou sensores.</li>
+          <li>Certificações externas (GlobalG.A.P., orgânica).</li>
+          <li>Integração com ERP do grupo na fase 1.</li>
+          <li>Portal do produtor (fase 3, 2027).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="demo">
+      <b>O que se vê na demo</b>
+      Entrada de grão, lote criado, 7 etapas percorridas, laudo bloqueado e aprovado, e o rastreio inverso a partir do cliente. É a demo que se mostra a um director industrial — não a um contabilista.
+    </div>
+
+    <p class="quote">“Um lote bloqueado sem rasto custa mais do que este projecto. A diferença é que o projecto se paga uma vez.”</p>
+
+    <footer class="foot">
+      <span><b>YobaTrace</b> · produto 02 de 05</span>
+      <span>Preço fechado após diagnóstico · valores sem IVA</span>
+    </footer>
+  </article>
+
+  <!-- ============ 03 VASILHAME ============ -->
+  <article class="ficha">
+    <header class="top">
+      <div>
+        <span class="num">03</span>
+        <h1>Vasilhame &amp; Rotas</h1>
+        <div class="tag">As garrafas que saem têm de voltar. E alguém tem de saber quantas.</div>
+      </div>
+      <div class="who">
+        <b>a confirmar</b>
+        Software e serviços<br>Lubango, Huíla
+      </div>
+    </header>
+
+    <p class="lead">Cada garrafa em circulação é dinheiro teu parado na rua. Sem contagem por cliente, a perda não aparece na contabilidade — aparece na conta bancária, seis meses depois.</p>
+
+    <div class="cols">
+      <div>
+        <h2>A dor</h2>
+        <ul class="pain">
+          <li>Não se sabe quantas garrafas estão com cada cliente.</li>
+          <li>O motorista diz que devolveu. O cliente diz que não recebeu.</li>
+          <li>A rota é decidida de manhã, no telefone, sem ordem definida.</li>
+          <li>O fiado do cliente cresce e ninguém vê até deixar de pagar.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>O que faz</h2>
+        <ul>
+          <li>Saldo de vasilhame por cliente, em unidades e em Kz.</li>
+          <li>Taxa de retorno e valor em risco, sempre visíveis.</li>
+          <li>Rotas com paragens ordenadas e check-in no cliente.</li>
+          <li>Devolução registada no momento, não no fim do dia.</li>
+          <li>Conta-corrente do cliente, com recebimentos.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Investimento</h2>
+    <table>
+      <thead><tr><th>Item</th><th>Detalhe</th><th class="n">Valor</th></tr></thead>
+      <tbody>
+        <tr class="hl"><td>Instalação</td><td>Configuração, migração de clientes, formação</td><td class="n">900.000 Kz</td></tr>
+        <tr><td>Mensalidade</td><td>Suporte, actualizações, 8h de alterações</td><td class="n">110.000 Kz/mês</td></tr>
+        <tr><td>Filial adicional</td><td>Novo armazém ou delegação</td><td class="n">250.000 Kz + 25.000 Kz/mês</td></tr>
+      </tbody>
+    </table>
+
+    <div class="kv" style="margin-top:10px">
+      <span>Prazo</span><b>10 dias úteis</b>
+      <span>Equipamento</span><b>Telefone Android do motorista serve. Sem hardware dedicado.</b>
+      <span>Melhor para</span><b>Distribuidores de bebidas, água, gás e FMCG com vasilhame retornável</b>
+    </div>
+
+    <div class="cols" style="margin-top:14px">
+      <div>
+        <h2>Inclui</h2>
+        <ul>
+          <li>Migração da lista de clientes e saldos iniciais.</li>
+          <li>Formação de motoristas e cobradores.</li>
+          <li>Duas visitas de acompanhamento.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Não inclui</h2>
+        <ul class="no">
+          <li>Telefones ou impressoras térmicas.</li>
+          <li>GPS ou gestão de combustível.</li>
+          <li>Integração com contabilidade.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="demo">
+      <b>O que se vê na demo</b>
+      Garrafas em circulação, taxa de retorno, Kz em risco, lista de clientes com saldo e uma rota com paragens e devolução registada. O dono reconhece o problema em 90 segundos.
+    </div>
+
+    <p class="quote">“Não lhe vendo software de rotas. Mostro-lhe quantos milhares de kwanzas estão na rua em garrafas que ninguém contou.”</p>
+
+    <footer class="foot">
+      <span><b>Vasilhame &amp; Rotas</b> · produto 03 de 05</span>
+      <span>Valores sem IVA · deslocação fora do Lubango à parte</span>
+    </footer>
+  </article>
+
+  <!-- ============ 04 PMS ============ -->
+  <article class="ficha">
+    <header class="top">
+      <div>
+        <span class="num">04</span>
+        <h1>PMS Hotel</h1>
+        <div class="tag">Reservas, quartos e comissões — sem overbooking e sem Excel.</div>
+      </div>
+      <div class="who">
+        <b>a confirmar</b>
+        Software e serviços<br>Lubango, Huíla
+      </div>
+    </header>
+
+    <p class="lead">Um hotel com 40 quartos que vende 41 é um problema de reputação. Um hotel que paga 18% de comissão sem saber quanto ganhou por canal é um problema de margem. Os dois resolvem-se no mesmo ecrã.</p>
+
+    <div class="cols">
+      <div>
+        <h2>A dor</h2>
+        <ul class="pain">
+          <li>Reservas em WhatsApp, caderno e Booking ao mesmo tempo.</li>
+          <li>Overbooking descoberto à chegada do hóspede.</li>
+          <li>Comissões de OTA pagas sem se saber o que sobrou.</li>
+          <li>Ocupação e receita calculadas à mão, no fim do mês.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>O que faz</h2>
+        <ul>
+          <li>Calendário de 14 dias por tipo de quarto.</li>
+          <li>Bloqueio automático quando não há disponibilidade.</li>
+          <li>Check-in, check-out e folio do hóspede.</li>
+          <li>Ocupação, ADR, RevPAR e receita por canal.</li>
+          <li>Restaurante incluído no mesmo sistema.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Investimento</h2>
+    <table>
+      <thead><tr><th>Item</th><th>Detalhe</th><th class="n">Valor</th></tr></thead>
+      <tbody>
+        <tr class="hl"><td>Instalação</td><td>Quartos, tarifas, utilizadores, formação</td><td class="n">1.200.000 Kz</td></tr>
+        <tr><td>Mensalidade</td><td>Suporte, actualizações, 8h de alterações</td><td class="n">140.000 Kz/mês</td></tr>
+        <tr><td>Módulo restaurante</td><td>Mesas, pedidos e conta</td><td class="n">Incluído</td></tr>
+        <tr><td>Channel manager</td><td>Sincronização com Booking e Expedia (fase 2)</td><td class="n">450.000 Kz + 45.000 Kz/mês</td></tr>
+      </tbody>
+    </table>
+
+    <div class="kv" style="margin-top:10px">
+      <span>Prazo</span><b>15 dias úteis</b>
+      <span>Melhor para</span><b>Hotéis, resorts, pousadas e guesthouses com 10 a 80 quartos</b>
+      <span>Prova rápida</span><b>Comparar a comissão paga em 2026 com a receita líquida por canal</b>
+    </div>
+
+    <div class="cols" style="margin-top:14px">
+      <div>
+        <h2>Inclui</h2>
+        <ul>
+          <li>Configuração de quartos, tarifas e épocas.</li>
+          <li>Formação de recepção e restauração.</li>
+          <li>Migração de reservas futuras.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Não inclui</h2>
+        <ul class="no">
+          <li>Terminais de pagamento ou fechaduras electrónicas.</li>
+          <li>Site de reservas próprio.</li>
+          <li>Contabilidade ou facturação certificada (produto 01 resolve).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="demo">
+      <b>O que se vê na demo</b>
+      Calendário de ocupação, criação de reserva com bloqueio de overbooking, check-in, folio e o quadro de ADR/RevPAR por canal.
+    </div>
+
+    <p class="quote">“Se me disser quanto pagou de comissão no ano passado, digo-lhe em cinco minutos quanto este sistema lhe devolve.”</p>
+
+    <footer class="foot">
+      <span><b>PMS Hotel</b> · produto 04 de 05</span>
+      <span>Valores sem IVA · proposta válida 15 dias</span>
+    </footer>
+  </article>
+
+  <!-- ============ 05 POS ============ -->
+  <article class="ficha">
+    <header class="top">
+      <div>
+        <span class="num">05</span>
+        <h1>POS Retalho</h1>
+        <div class="tag">Vender, baixar stock e cobrar fiado — no mesmo sítio.</div>
+      </div>
+      <div class="who">
+        <b>a confirmar</b>
+        Software e serviços<br>Lubango, Huíla
+      </div>
+    </header>
+
+    <p class="lead">A mercearia não precisa de um ERP. Precisa de saber, ao fechar a porta, quanto vendeu, o que falta na prateleira e quem lhe deve. Três respostas, um ecrã, cinco dias.</p>
+
+    <div class="cols">
+      <div>
+        <h2>A dor</h2>
+        <ul class="pain">
+          <li>Venda registada em papel; o stock real nunca bate com o caderno.</li>
+          <li>Produto esgotado descoberto quando o cliente o pede.</li>
+          <li>Fiado em cadernos diferentes, sem saber quem está atrasado.</li>
+          <li>Margem desconhecida por artigo — vende muito, ganha pouco.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>O que faz</h2>
+        <ul>
+          <li>Caixa com carrinho, desconto e talão imprimível.</li>
+          <li>Dinheiro, Multicaixa e fiado no mesmo fluxo.</li>
+          <li>Stock com custo, preço, margem e alerta de reposição.</li>
+          <li>Fiado com aging a 30 dias e recebimentos parciais.</li>
+          <li>Fecho de caixa e relatório do dia.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Investimento</h2>
+    <table>
+      <thead><tr><th>Nível</th><th>Para quem</th><th class="n">Instalação</th><th class="n">Mensal</th><th class="n">Prazo</th></tr></thead>
+      <tbody>
+        <tr class="hl"><td>Loja <span class="tag-mini">começar aqui</span></td><td>1 caixa, uma loja</td><td class="n">550.000 Kz</td><td class="n">55.000 Kz</td><td class="n">5 dias</td></tr>
+        <tr><td>Duplo</td><td>2 caixas, compras e fornecedores</td><td class="n">850.000 Kz</td><td class="n">75.000 Kz</td><td class="n">7 dias</td></tr>
+        <tr><td>Rede</td><td>Até 5 lojas, stock partilhado</td><td class="n">1.900.000 Kz</td><td class="n">140.000 Kz</td><td class="n">15 dias</td></tr>
+      </tbody>
+    </table>
+
+    <div class="cols">
+      <div>
+        <h2>Inclui</h2>
+        <ul>
+          <li>Migração de artigos e preços.</li>
+          <li>Formação de caixas e responsável de stock.</li>
+          <li>Duas visitas em 30 dias.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Não inclui</h2>
+        <ul class="no">
+          <li>Computador, impressora térmica ou leitor.</li>
+          <li>Terminal Multicaixa (contratado ao banco).</li>
+          <li>Facturação certificada (produto 01 resolve).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="demo">
+      <b>O que se vê na demo</b>
+      Venda de 10.100 Kz com stock a baixar de 48 para 46, talão emitido, recebimento de fiado de 4.000 Kz e o filtro “só a repor” a devolver 3 artigos. Dois minutos.
+    </div>
+
+    <p class="quote">“No fim do dia, três números: quanto entrou, quanto saiu da prateleira, quanto lhe devem. Se não os tem, tem um problema — e ele resolve-se em cinco dias.”</p>
+
+    <footer class="foot">
+      <span><b>POS Retalho</b> · produto 05 de 05</span>
+      <span>Valores sem IVA · proposta válida 15 dias</span>
+    </footer>
+  </article>
+
+</div>
+</body>
+</html>

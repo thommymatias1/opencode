@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sessão AAPCIL — Software que resolve</title>
+<style>
+  :root {
+    --ink: #12201a;
+    --muted: #5d6b64;
+    --faint: #8d9a93;
+    --cream: #f6f5f0;
+    --line: #dcdad2;
+    --green: #1f5c46;
+    --green-soft: #e6efe9;
+    --amber: #a8641a;
+    --red: #a83232;
+    --dark: #0e1a14;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--cream); color: var(--ink); font-family: var(--sans);
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+  }
+
+  .deck { position: relative; width: 100vw; height: 100vh; }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: none;
+    padding: 6vh 7vw 9vh;
+    overflow: hidden;
+  }
+  .slide.active { display: flex; flex-direction: column; justify-content: center; }
+
+  .slide.dark { background: var(--dark); color: #f2f1ea; }
+  .slide.dark .muted, .slide.dark .faint { color: #9fb0a7; }
+
+  .kicker {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--green); margin-bottom: 22px;
+  }
+  .slide.dark .kicker { color: #8fc7a9; }
+  .kicker::before { content: ""; width: 26px; height: 2px; background: currentColor; }
+
+  h1 {
+    font-size: clamp(34px, 5.2vw, 68px); line-height: 1.04;
+    letter-spacing: -.035em; margin: 0 0 22px; font-weight: 720; max-width: 16ch;
+  }
+  h2 {
+    font-size: clamp(24px, 2.9vw, 40px); line-height: 1.1;
+    letter-spacing: -.025em; margin: 0 0 26px; font-weight: 700; max-width: 24ch;
+  }
+  h3 { font-size: 15px; margin: 0 0 6px; letter-spacing: -.01em; }
+  p.lead { font-size: clamp(15px, 1.45vw, 20px); line-height: 1.55; color: var(--muted); max-width: 62ch; margin: 0; }
+  .slide.dark p.lead { color: #b9c8c1; }
+
+  .big {
+    font-size: clamp(64px, 13vw, 168px); font-weight: 760; letter-spacing: -.055em;
+    line-height: .88; color: var(--green); margin: 0;
+  }
+  .slide.dark .big { color: #e9efe9; }
+  .unit { font-size: clamp(28px, 4vw, 54px); letter-spacing: -.03em; }
+
+  .grid { display: grid; gap: 18px; margin-top: 30px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .box {
+    border: 1px solid var(--line); border-radius: 10px; padding: 20px;
+    background: #fff; display: flex; flex-direction: column; gap: 7px;
+  }
+  .slide.dark .box { background: #16241d; border-color: #26382f; }
+  .box .n { font-size: 11px; font-weight: 700; color: var(--faint); letter-spacing: .08em; text-transform: uppercase; }
+  .box .v { font-size: clamp(22px, 2.6vw, 34px); font-weight: 720; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .box .t { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .box.hot { border-color: #e3bdbd; background: #fdf6f6; }
+  .box.hot .v { color: var(--red); }
+
+  ul.clean { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 13px; max-width: 72ch; }
+  ul.clean li {
+    position: relative; padding-left: 26px; font-size: clamp(14px, 1.35vw, 18px);
+    line-height: 1.45; color: var(--ink);
+  }
+  .slide.dark ul.clean li { color: #dfe7e3; }
+  ul.clean li::before {
+    content: ""; position: absolute; left: 2px; top: .5em;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  }
+  .slide.dark ul.clean li::before { background: #7fbf9f; }
+  ul.clean li b { font-weight: 650; }
+
+  table.mx { width: 100%; border-collapse: collapse; margin-top: 26px; font-size: clamp(11.5px, 1.15vw, 14px); }
+  table.mx th {
+    text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .09em;
+    color: var(--faint); font-weight: 700; padding: 0 12px 10px; border-bottom: 1px solid var(--line);
+  }
+  table.mx td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+  table.mx td:first-child { font-weight: 650; white-space: nowrap; }
+  table.mx .pill { display: inline-block; font-size: 10.5px; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: var(--green-soft); color: var(--green); }
+
+  .price { display: flex; align-items: baseline; gap: 6px; }
+  .price .cur { font-size: 13px; color: var(--faint); font-weight: 600; }
+  .price .num { font-size: clamp(24px, 2.8vw, 36px); font-weight: 730; letter-spacing: -.03em; }
+
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 34px; }
+  .step { position: relative; padding: 0 14px 0 0; }
+  .step::before {
+    content: ""; position: absolute; top: 15px; left: 30px; right: 0;
+    height: 1px; background: var(--line);
+  }
+  .step:last-child::before { display: none; }
+  .step .dot {
+    width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: #fff;
+    display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-bottom: 14px; position: relative;
+  }
+  .step .t { font-size: 13px; font-weight: 650; margin-bottom: 4px; }
+  .step .d { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+  .note-bar {
+    margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line);
+    font-size: 11.5px; color: var(--faint); display: flex; justify-content: space-between; gap: 20px;
+  }
+  .slide.dark .note-bar { border-color: #26382f; }
+
+  .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 6vw; align-items: center; }
+  .quote {
+    font-size: clamp(20px, 2.4vw, 32px); line-height: 1.3; letter-spacing: -.02em;
+    font-weight: 620; border-left: 3px solid var(--green); padding-left: 22px; margin: 0;
+  }
+  .slide.dark .quote { border-color: #7fbf9f; }
+
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 22px; }
+  .flow span {
+    font-size: 12px; padding: 6px 11px; border: 1px solid var(--line);
+    border-radius: 99px; background: #fff; color: var(--muted);
+  }
+  .slide.dark .flow span { background: #16241d; border-color: #2b3d34; color: #b9c8c1; }
+  .flow i { color: var(--faint); font-style: normal; font-size: 11px; }
+
+  .notes {
+    display: none; position: absolute; left: 7vw; right: 7vw; bottom: 46px;
+    background: #fffbe8; border: 1px solid #e8dfae; border-radius: 8px;
+    padding: 14px 16px; font-size: 12px; line-height: 1.55; color: #554a1e;
+    max-height: 26vh; overflow: auto; z-index: 20;
+  }
+  .notes.show { display: block; }
+  .notes b { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 5px; color: #8a7a2c; }
+
+  /* barra de controlo */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: #e2e0d8;
+    z-index: 40;
+  }
+  .bar i { display: block; height: 100%; background: var(--green); width: 0; transition: width .18s; }
+
+  .hud {
+    position: fixed; right: 22px; bottom: 16px; display: flex; align-items: center; gap: 14px;
+    font-size: 11px; color: var(--faint); z-index: 41; font-variant-numeric: tabular-nums;
+    opacity: .55; transition: opacity .2s;
+  }
+  .hud:hover { opacity: 1; }
+  .hud button {
+    border: 1px solid var(--line); background: #fff; color: var(--muted);
+    font: inherit; padding: 4px 9px; border-radius: 5px; cursor: pointer;
+  }
+  .hud button:hover { border-color: var(--green); color: var(--green); }
+
+  @media (max-width: 860px) {
+    .slide { padding: 5vh 6vw 10vh; }
+    .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .split { grid-template-columns: 1fr; gap: 26px; }
+    .steps { grid-template-columns: 1fr; gap: 18px; }
+    .step::before { display: none; }
+    .step { display: grid; grid-template-columns: 30px 1fr; gap: 12px; }
+    .step .dot { margin: 0; }
+    table.mx { font-size: 10px; }
+    table.mx td, table.mx th { padding: 7px 6px; }
+  }
+
+  @media (max-height: 700px) {
+    .slide { padding: 4vh 6vw 8vh; }
+    .box { padding: 13px; gap: 5px; }
+    .grid { gap: 12px; margin-top: 18px; }
+    h2 { margin-bottom: 16px; }
+    ul.clean { gap: 9px; }
+    .note-bar { padding-top: 10px; }
+  }
+
+  /* impressão: um slide por página, horizontal */
+  @page { size: A4 landscape; margin: 0; }
+  @media print {
+    html, body { overflow: visible; height: auto; background: #fff; }
+    .deck { height: auto; }
+    .slide {
+      display: flex !important; position: relative; inset: auto;
+      width: 100%; height: 100vh; page-break-after: always; break-after: page;
+      padding: 9mm 12mm; overflow: hidden;
+    }
+    .slide.dark { background: #0e1a14 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .bar, .hud, .notes { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- 1 · capa -->
+  <section class="slide dark active">
+    <div class="kicker">AAPCIL · Lubango · Dezembro 2026</div>
+    <h1>Software que resolve.</h1>
+    <p class="lead" style="max-width:52ch">
+      Quatro dores reais de empresas da Huíla — e quanto custam por mês.
+      Sem catálogo de funcionalidades. Só o número que dói.
+    </p>
+    <div class="note-bar">
+      <span>Sessão para associados · 75 minutos</span>
+      <span>Use ← → para navegar · N para notas</span>
+    </div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Abrir sem slides: dizer o nome, dizer porque está aqui (trabalha com empresas da Huíla),
+      e fazer a primeira pergunta: "quem aqui já perdeu uma venda por causa de uma factura?"
+      Só depois avançar. O deck não é a apresentação; é o apoio.
+    </aside>
+  </section>
+
+  <!-- 2 · o prazo -->
+  <section class="slide">
+    <div class="kicker">O prazo</div>
+    <div class="split">
+      <div>
+        <p class="big">01·01<br>2027</p>
+      </div>
+      <div>
+        <h2 style="max-width:18ch">A factura em papel deixa de chegar.</h2>
+        <ul class="clean">
+          <li><b>Regime Geral e Simplificado do IVA</b> passam a exigir facturação electrónica certificada.</li>
+          <li>Grandes contribuintes e fornecedores do Estado já estão abrangidos desde 2026.</li>
+          <li>Quem não se adaptar emite documentos <b>inválidos</b> — e o cliente não os pode deduzir.</li>
+        </ul>
+        <p class="lead" style="margin-top:22px;font-size:13px">
+          Datas e âmbito a confirmar com o contabilista e com a AGT. Não somos a autoridade tributária — somos quem instala e forma.
+        </p>
+      </div>
+    </div>
+    <div class="note-bar"><span>Conformidade 2027</span><span>2 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Não dramatizar a lei; dramatizar a consequência operacional. Perguntar: "o seu contabilista já lhe disse o que vai fazer em Janeiro?"
+      Se a sala for de retalho pequeno, muitos não sabem. É essa ignorância que se está a vender — sem a explorar.
+    </aside>
+  </section>
+
+  <!-- 3 · custo -->
+  <section class="slide">
+    <div class="kicker">O custo</div>
+    <h2>Uma factura inválida não é um problema fiscal. É um problema de caixa.</h2>
+    <div class="grid g3">
+      <div class="box hot">
+        <div class="n">Cenário 1</div>
+        <div class="v">500.000 Kz</div>
+        <div class="t">Factura devolvida pelo cliente. O trabalho já foi feito; o pagamento não entra.</div>
+      </div>
+      <div class="box">
+        <div class="n">Cenário 2</div>
+        <div class="v">1 contabilista</div>
+        <div class="t">Sem ficheiro válido, o fecho do mês pára. O contabilista cobra a espera.</div>
+      </div>
+      <div class="box">
+        <div class="n">Cenário 3</div>
+        <div class="v">1 inspecção</div>
+        <div class="t">Documentos em falta ou fora de série. Coimas e regularizações.</div>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:28px">
+      O software de conformidade custa menos do que <b>uma</b> factura devolvida.
+      É por isso que é o produto de entrada.
+    </p>
+    <div class="note-bar"><span>O argumento</span><span>3 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Substituir os 500.000 Kz pelo ticket médio da sala. Perguntar: "qual é o valor da sua factura média?"
+      Fazer a conta em voz alta com o número deles. Não avançar até alguém dizer um número.
+    </aside>
+  </section>
+
+  <!-- 4 · divisória -->
+  <section class="slide dark">
+    <div class="kicker">01 · Conformidade</div>
+    <h1 style="max-width:20ch">Entrar em conformidade em cinco dias.</h1>
+    <p class="lead">Preço fixo. Âmbito fechado. Um responsável. Sem projecto de seis meses.</p>
+    <div class="note-bar"><span>Produto 1</span><span>4 / 17</span></div>
+    <aside class="notes"><b>Notas do orador</b>Transição. Uma frase: "isto é o que fazemos na primeira semana."</aside>
+  </section>
+
+  <!-- 5 · produto 1 -->
+  <section class="slide">
+    <div class="kicker">Conformidade 2027</div>
+    <h2 style="margin-bottom:12px">O que fica instalado ao fim de cinco dias.</h2>
+    <div class="split">
+      <ul class="clean">
+        <li>Diagnóstico fiscal-digital, presencial, duas horas.</li>
+        <li>Software certificado instalado e configurado.</li>
+        <li>Clientes, fornecedores, artigos e saldos migrados.</li>
+        <li>Séries, numeração, IVA e perfis de utilizador.</li>
+        <li>Duas sessões de formação e duas visitas de acompanhamento.</li>
+        <li>Dossiê pronto para o contabilista.</li>
+      </ul>
+      <div class="grid" style="margin:0">
+        <div class="box">
+          <div class="n">Essencial · 1–3 utilizadores</div>
+          <div class="price"><span class="num">450.000</span><span class="cur">Kz</span></div>
+          <div class="t">+ 45.000 Kz/mês · 3 dias</div>
+        </div>
+        <div class="box" style="border-color:var(--green)">
+          <div class="n">Operação · 3–10 utilizadores</div>
+          <div class="price"><span class="num">850.000</span><span class="cur">Kz</span></div>
+          <div class="t">+ 95.000 Kz/mês · stock e crédito · 5 dias</div>
+        </div>
+        <div class="box">
+          <div class="n">Grupo · multi-unidade</div>
+          <div class="price"><span class="num">1.800.000</span><span class="cur">Kz</span></div>
+          <div class="t">+ 180.000 Kz/mês · 10+ utilizadores</div>
+        </div>
+      </div>
+    </div>
+    <div class="note-bar"><span>Preços de referência · calibrar por cliente</span><span>5 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Não ler os três níveis. Dizer só: "para o seu tamanho, é o nível do meio, 850 mil e cinco dias."
+      O preço fixo é o argumento. Um projecto aberto assusta mais do que o valor.
+    </aside>
+  </section>
+
+  <!-- 6 · demo -->
+  <section class="slide">
+    <div class="kicker">Demonstração · 3 minutos</div>
+    <h2>Aqui é onde a sala se convence.</h2>
+    <div class="grid g3">
+      <div class="box">
+        <div class="n">Minuto 1</div>
+        <div class="v" style="font-size:19px">Emitir</div>
+        <div class="t">Uma factura em 20 segundos, com IVA e série correctos.</div>
+      </div>
+      <div class="box">
+        <div class="n">Minuto 2</div>
+        <div class="v" style="font-size:19px">Comunicar</div>
+        <div class="t">O estado passa a <i>Comunicada</i>. O dossiê fica pronto.</div>
+      </div>
+      <div class="box">
+        <div class="n">Minuto 3</div>
+        <div class="v" style="font-size:19px">Fechar</div>
+        <div class="t">"O seu contabilista recebe isto pronto. Quem é ele?"</div>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:26px">
+      A demo corre offline, no portátil. Dados fictícios, fluxos reais.
+      Nunca mostrar um ecrã que o produto não produz.
+    </p>
+    <div class="note-bar"><span>Abrir 01-conformidade</span><span>6 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Pedir a alguém da sala para dizer um artigo e um preço. Emitir com esses dados.
+      Se falhar a ligação, a demo é local — não falha. Ensaiar antes.
+    </aside>
+  </section>
+
+  <!-- 7 · divisória -->
+  <section class="slide dark">
+    <div class="kicker">02 · Operação</div>
+    <h1 style="max-width:22ch">A conformidade abre a porta. A operação paga a renda.</h1>
+    <p class="lead">Quatro produtos. Cada um resolve uma dor que já vimos numa empresa real da Huíla.</p>
+    <div class="note-bar"><span>Produtos 2 a 5</span><span>7 / 17</span></div>
+    <aside class="notes"><b>Notas do orador</b>Pausa. "A partir daqui não vou vender nada. Vou mostrar quatro números e vocês dizem-me qual lhes dói."</aside>
+  </section>
+
+  <!-- 8 · yobatrace -->
+  <section class="slide">
+    <div class="kicker">Indústria · YobaTrace</div>
+    <div class="split">
+      <div>
+        <h2 style="max-width:16ch">Um lote de semente com história verificável.</h2>
+        <ul class="clean">
+          <li>Do talhão ao saco: <b>sete etapas</b>, um código único.</li>
+          <li>Laudo de qualidade com <b>bloqueio automático</b> abaixo do mínimo.</li>
+          <li>Rastreio inverso em segundos, não em dias de papel.</li>
+        </ul>
+      </div>
+      <div class="grid" style="margin:0">
+        <div class="box"><div class="n">Hoje</div><div class="v">2–3 dias</div><div class="t">para reconstruir a origem de um lote em papel</div></div>
+        <div class="box"><div class="n">Com o sistema</div><div class="v">&lt; 1 min</div><div class="t">cadeia completa no ecrã</div></div>
+        <div class="box"><div class="n">Piloto</div><div class="price"><span class="num">3,5–5 M</span><span class="cur">Kz</span></div><div class="t">6–8 semanas · uma unidade</div></div>
+      </div>
+    </div>
+    <div class="note-bar"><span>Cliente-âncora: Jardins da Yoba</span><span>8 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Para a sala da AAPCIL, este produto é prova de capacidade, não de venda directa. Dizer isso:
+      "este é o nosso projecto âncora. É o que nos obriga a ser rigorosos."
+    </aside>
+  </section>
+
+  <!-- 9 · vasilhame -->
+  <section class="slide">
+    <div class="kicker">Distribuição · Vasilhame &amp; Rotas</div>
+    <div class="split">
+      <div>
+        <h2 style="max-width:17ch">Cada garrafa que não volta é margem que sai.</h2>
+        <ul class="clean">
+          <li>Saldo de vasilhame por cliente, em tempo real.</li>
+          <li>Garrafas fora há mais de 45 dias, valorizadas.</li>
+          <li>Rota do dia: entrega e recolha no mesmo ecrã.</li>
+        </ul>
+      </div>
+      <div class="grid" style="margin:0">
+        <div class="box hot"><div class="n">Numa demo real</div><div class="v">1.026.000 Kz</div><div class="t">em garrafas sem retorno registado</div></div>
+        <div class="box"><div class="n">Meta a 90 dias</div><div class="v">−30%</div><div class="t">de garrafas perdidas</div></div>
+        <div class="box"><div class="n">Instalação</div><div class="price"><span class="num">900.000</span><span class="cur">Kz</span></div><div class="t">10 dias · + 110.000 Kz/mês</div></div>
+      </div>
+    </div>
+    <div class="note-bar"><span>Cliente-âncora: Luberg</span><span>9 / 17</span></div>
+    <aside class="notes"><b>Notas do orador</b>Perguntar à sala: "quem aqui distribui com vasilhame retornável?" Se ninguém, passar rápido.</aside>
+  </section>
+
+  <!-- 10 · hotel -->
+  <section class="slide">
+    <div class="kicker">Hotelaria · PMS Hotel</div>
+    <div class="split">
+      <div>
+        <h2 style="max-width:17ch">Quanto pagou às plataformas este ano?</h2>
+        <ul class="clean">
+          <li>Reservas, calendário e disponibilidade sem overbooking.</li>
+          <li>Check-in, folio, consumos e facturação num só ecrã.</li>
+          <li><b>Comissão por canal visível</b> — 15% a 18% que saem em silêncio.</li>
+        </ul>
+      </div>
+      <div class="grid" style="margin:0">
+        <div class="box hot"><div class="n">Comissão típica</div><div class="v">15–18%</div><div class="t">por reserva vinda de OTA</div></div>
+        <div class="box"><div class="n">Meta a 12 meses</div><div class="v">−20%</div><div class="t">de comissão paga, com reserva directa</div></div>
+        <div class="box"><div class="n">Instalação</div><div class="price"><span class="num">1.200.000</span><span class="cur">Kz</span></div><div class="t">15 dias · + 140.000 Kz/mês</div></div>
+      </div>
+    </div>
+    <div class="note-bar"><span>Clientes-âncora: Chik Chik · Pululukwa</span><span>10 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Se houver hoteleiros na sala, esta é a pergunta que os cala. Deixar o silêncio durar.
+      Não avançar até alguém dizer "não sei".
+    </aside>
+  </section>
+
+  <!-- 11 · pos -->
+  <section class="slide">
+    <div class="kicker">Retalho · POS</div>
+    <div class="split">
+      <div>
+        <h2 style="max-width:17ch">O fiado está na caderneta. A margem, em lado nenhum.</h2>
+        <ul class="clean">
+          <li>Caixa em 15 segundos, com talão e vários pagamentos.</li>
+          <li>Stock com <b>custo e margem por artigo</b>, alerta de reposição.</li>
+          <li>Conta-corrente de clientes com aging e recebimentos parciais.</li>
+        </ul>
+      </div>
+      <div class="grid" style="margin:0">
+        <div class="box"><div class="n">Fecho de caixa</div><div class="v">10 min</div><div class="t">em vez de uma hora ao fim do dia</div></div>
+        <div class="box hot"><div class="n">Fiado vencido</div><div class="v">30+ dias</div><div class="t">visível por cliente, a vermelho</div></div>
+        <div class="box"><div class="n">Instalação</div><div class="price"><span class="num">550.000</span><span class="cur">Kz</span></div><div class="t">5 dias · + 55.000 Kz/mês</div></div>
+      </div>
+    </div>
+    <div class="note-bar"><span>O produto mais próximo da sala</span><span>11 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Este é o produto que a maioria dos presentes pode comprar. Dar-lhe mais 30 segundos.
+      Perguntar: "quanto tem na rua, em fiado, neste momento?" Quem souber, já tem sistema. Quem não souber, é cliente.
+    </aside>
+  </section>
+
+  <!-- 12 · matriz -->
+  <section class="slide">
+    <div class="kicker">Qual é a sua dor?</div>
+    <h2>Não precisa de saber o produto. Precisa de saber o sintoma.</h2>
+    <table class="mx">
+      <thead><tr><th>Sintoma</th><th>O que está a custar</th><th>Produto</th><th>Prazo</th></tr></thead>
+      <tbody>
+        <tr><td>Facturas devolvidas</td><td>Caixa e clientes</td><td><span class="pill">Conformidade</span></td><td>3–5 dias</td></tr>
+        <tr><td>Lotes sem histórico</td><td>Auditoria e reputação</td><td><span class="pill">YobaTrace</span></td><td>6–8 sem.</td></tr>
+        <tr><td>Garrafas perdidas</td><td>Margem</td><td><span class="pill">Vasilhame</span></td><td>10 dias</td></tr>
+        <tr><td>Overbooking e comissões</td><td>Receita e reputação</td><td><span class="pill">PMS Hotel</span></td><td>15 dias</td></tr>
+        <tr><td>Caderneta de fiado</td><td>Capital de giro</td><td><span class="pill">POS Retalho</span></td><td>5 dias</td></tr>
+      </tbody>
+    </table>
+    <div class="note-bar"><span>Uma dor, um produto, um número</span><span>12 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Esta é a única tabela que deve ficar na memória. Pedir a cada pessoa que aponte a sua linha.
+      Quem apontar duas: "começamos pela que dói mais este mês."
+    </aside>
+  </section>
+
+  <!-- 13 · método -->
+  <section class="slide">
+    <div class="kicker">Como trabalhamos</div>
+    <h2>Cinco passos. Nenhum deles é "depende".</h2>
+    <div class="steps">
+      <div class="step"><div class="dot">1</div><div><div class="t">Diagnóstico</div><div class="d">2 horas no local. Sem custo para associados.</div></div></div>
+      <div class="step"><div class="dot">2</div><div><div class="t">Proposta</div><div class="d">48 horas. Âmbito fechado, preço fixo.</div></div></div>
+      <div class="step"><div class="dot">3</div><div><div class="t">Entrega</div><div class="d">5 a 15 dias úteis, com marcos.</div></div></div>
+      <div class="step"><div class="dot">4</div><div><div class="t">Formação</div><div class="d">A equipa emite sozinha ao dia 5.</div></div></div>
+      <div class="step"><div class="dot">5</div><div><div class="t">Acompanhamento</div><div class="d">30 dias. Duas visitas. Métrica acordada.</div></div></div>
+    </div>
+    <p class="lead" style="margin-top:32px">
+      Pagamento típico: 50% na assinatura, 30% na instalação, 20% na aceitação.
+      A mensalidade só começa quando o cliente aceita.
+    </p>
+    <div class="note-bar"><span>Preço fixo · âmbito fechado</span><span>13 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      O que se está a vender aqui é previsibilidade. As PME angolanas estão fartas de projectos que nunca acabam.
+      Dizer: "o que não está escrito na proposta não existe."
+    </aside>
+  </section>
+
+  <!-- 14 · honestidade -->
+  <section class="slide">
+    <div class="kicker">O que não fazemos</div>
+    <h2>A confiança ganha-se a dizer não.</h2>
+    <div class="grid g2">
+      <div class="box"><div class="n">Não somos</div><div class="t" style="font-size:14px">Contabilistas, auditores nem autoridade tributária. Trabalhamos com o contabilista do cliente, não contra ele.</div></div>
+      <div class="box"><div class="n">Não vendemos</div><div class="t" style="font-size:14px">Licenças de terceiros às escuras, nem hardware. Se precisar de equipamento, indicamos onde comprar.</div></div>
+      <div class="box"><div class="n">Não prometemos</div><div class="t" style="font-size:14px">Integração com a AGT sem software certificado. A certificação é do produto, não nossa.</div></div>
+      <div class="box"><div class="n">Não fazemos tudo</div><div class="t" style="font-size:14px">Se o problema não for software, dizemos. Um cliente mal aconselhado custa mais do que um cliente perdido.</div></div>
+    </div>
+    <div class="note-bar"><span>Transparência</span><span>14 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Este slide parece um contra-argumento. É o mais importante da sessão.
+      Numa sala pequena, a honestidade é o que faz alguém ficar depois para falar consigo.
+    </aside>
+  </section>
+
+  <!-- 15 · oferta -->
+  <section class="slide">
+    <div class="kicker">Condição de associado AAPCIL</div>
+    <div class="split">
+      <div>
+        <h2 style="max-width:18ch">Dez diagnósticos. Sem custo. Esta semana.</h2>
+        <ul class="clean">
+          <li>Duas horas no local, com o dono e o contabilista.</li>
+          <li>Saem com um mapa das três dores mais caras.</li>
+          <li>Proposta de preço fixo em 48 horas — ou uma resposta honesta de que não é para nós.</li>
+        </ul>
+        <p class="lead" style="margin-top:20px;font-size:13px">
+          Condição a validar com a direcção da AAPCIL. Vagas limitadas pela capacidade de entrega, não por marketing.
+        </p>
+      </div>
+      <div class="grid" style="margin:0">
+        <div class="box" style="border-color:var(--green)">
+          <div class="n">O que levam</div>
+          <div class="v" style="font-size:20px">Um mapa, não um orçamento</div>
+          <div class="t">Custo real das dores, em Kz, com prioridade.</div>
+        </div>
+        <div class="box">
+          <div class="n">O que pedimos</div>
+          <div class="v" style="font-size:20px">90 minutos</div>
+          <div class="t">Do dono e de quem usa o sistema todos os dias.</div>
+        </div>
+      </div>
+    </div>
+    <div class="note-bar"><span>Oferta da sessão</span><span>15 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Não pedir decisão na sala. Pedir apenas o diagnóstico — é a venda mais pequena.
+      Passar a folha de inscrição durante o slide seguinte, não antes.
+    </aside>
+  </section>
+
+  <!-- 16 · próximos passos -->
+  <section class="slide">
+    <div class="kicker">Próximos passos</div>
+    <h2>Três coisas, por esta ordem.</h2>
+    <div class="grid g3">
+      <div class="box"><div class="n">Hoje</div><div class="v" style="font-size:19px">Escrever</div><div class="t">O nome e a dor na folha que está a circular. Uma linha.</div></div>
+      <div class="box"><div class="n">Esta semana</div><div class="v" style="font-size:19px">Diagnóstico</div><div class="t">Duas horas no local. Escolhemos o dia em conjunto.</div></div>
+      <div class="box"><div class="n">Em 48 horas</div><div class="v" style="font-size:19px">Proposta</div><div class="t">Preço fixo, âmbito fechado, data de entrega.</div></div>
+    </div>
+    <div class="grid g2" style="margin-top:34px">
+      <div>
+        <div class="kicker" style="margin-bottom:8px">Contacto</div>
+        <p class="lead" style="font-size:15px;margin:0">
+          <b>a confirmar</b> · telefone e email do responsável comercial<br>
+          AAPCIL · geral@aapcil.ao · 222 727 136
+        </p>
+      </div>
+      <div>
+        <div class="kicker" style="margin-bottom:8px">Para levar</div>
+        <p class="lead" style="font-size:15px;margin:0">
+          As demos correm offline num portátil. Se quiser ver a sua empresa no ecrã,
+          traga três facturas e um cliente.
+        </p>
+      </div>
+    </div>
+    <div class="note-bar"><span>Fim da sessão</span><span>16 / 17</span></div>
+    <aside class="notes">
+      <b>Notas do orador</b>
+      Terminar com uma pergunta, não com "obrigado". "Qual é a vossa maior dor este mês?"
+      Quem ficar para falar é o pipeline. Não perseguir quem sai.
+    </aside>
+  </section>
+
+  <!-- 17 · fecho -->
+  <section class="slide dark">
+    <div class="kicker">Obrigado</div>
+    <h1 style="max-width:18ch">O software não é o fim. O número é.</h1>
+    <p class="lead">
+      Facturas devolvidas. Garrafas perdidas. Comissões pagas. Fiado vencido.
+      Escolha um número e começamos por aí.
+    </p>
+    <div class="note-bar"><span>a confirmar · Lubango</span><span>17 / 17</span></div>
+    <aside class="notes"><b>Notas do orador</b>Silêncio. Deixar as pessoas chegarem. Não preencher o silêncio com funcionalidades.</aside>
+  </section>
+
+</div>
+
+<div class="bar"><i id="prog"></i></div>
+<div class="hud">
+  <span id="counter">1 / 17</span>
+  <button onclick="toggleNotes()" title="Notas (N)">Notas</button>
+  <button onclick="toggleFull()" title="Ecrã inteiro (F)">Ecrã inteiro</button>
+  <button onclick="window.print()" title="Imprimir / PDF (P)">PDF</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = (i + 1) + ' / ' + slides.length;
+    document.getElementById('prog').style.width = ((i + 1) / slides.length * 100) + '%';
+    // notas fecham ao mudar de slide
+    document.querySelectorAll('.notes.show').forEach(n => n.classList.remove('show'));
+  }
+
+  function toggleNotes() {
+    const s = slides[i].querySelector('.notes');
+    if (s) s.classList.toggle('show');
+  }
+
+  function toggleFull() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'n' || e.key === 'N') toggleNotes();
+    else if (e.key === 'f' || e.key === 'F') toggleFull();
+    else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); window.print(); }
+  });
+
+  // clique / toque para avançar (excepto nos controlos)
+  document.getElementById('deck').addEventListener('click', e => {
+    if (e.target.closest('.hud') || e.target.closest('.notes')) return;
+    show(i + (e.clientX > window.innerWidth * 0.28 ? 1 : -1));
+  });
+
+  show(0);
+</script>
+</body>
+</html>

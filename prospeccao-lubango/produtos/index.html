@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produtos — Lubango / Huíla</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  :root { --accent: #1f5c46; --accent-soft: #e7f0eb; }
+  body { background: #f2f2ef; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 46px 22px 70px; }
+  .hero h1 { font-size: 33px; letter-spacing: -.025em; margin: 0 0 8px; }
+  .hero p { font-size: 15px; color: var(--muted); max-width: 640px; margin: 0; line-height: 1.6; }
+  .kicker { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+  .kicker::before { content: ""; width: 22px; height: 2px; background: var(--accent); }
+  .prods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
+  .prod { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); transition: transform .14s, box-shadow .14s; }
+  .prod:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(20,20,10,.05), 0 18px 40px -18px rgba(20,20,10,.3); }
+  .prod .top { padding: 16px 18px 0; display: flex; align-items: center; gap: 10px; }
+  .prod .ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 12px; flex: none; }
+  .prod .tag { font-size: 10.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
+  .prod h3 { margin: 12px 18px 4px; font-size: 17px; letter-spacing: -.01em; }
+  .prod p { margin: 0 18px; font-size: 12.8px; color: var(--muted); line-height: 1.55; flex: 1; }
+  .prod .meta { display: flex; gap: 14px; padding: 12px 18px 0; font-size: 11.5px; color: var(--faint); flex-wrap: wrap; }
+  .prod .meta b { color: var(--text); }
+  .prod .go { display: flex; gap: 8px; padding: 14px 18px 16px; }
+  .prod .go a { text-decoration: none; }
+  .foot { margin-top: 34px; font-size: 12px; color: var(--faint); line-height: 1.7; border-top: 1px solid var(--border); padding-top: 18px; }
+  @media (max-width: 760px) { .prods { grid-template-columns: 1fr; } .hero h1 { font-size: 26px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="kicker">Linha de produtos · Huíla · 2026</div>
+    <h1>Cinco produtos. Uma província.</h1>
+    <p>
+      Cada produto resolve uma dor que já foi observada numa empresa real da Huíla.
+      Os demos são navegáveis e funcionam offline — abra no portátil e mostre na reunião.
+      Os dados são fictícios; os fluxos são os do cliente.
+    </p>
+  </div>
+
+  <div class="prods">
+
+    <div class="prod">
+      <div class="top">
+        <div class="ico" style="background:#1f5c46">C27</div>
+        <div>
+          <div class="tag">Entrada · universal</div>
+          <h3 style="margin:0">Conformidade 2027</h3>
+        </div>
+      </div>
+      <p>Facturação certificada, comunicação à AGT e dossiê para o contabilista. O produto que se vende em Dezembro.</p>
+      <div class="meta"><span><b>450 mil</b> Kz setup</span><span><b>5 dias</b></span><span>PME 5–80 pessoas</span></div>
+      <div class="go">
+        <a class="btn primary" href="01-conformidade/index.html">Abrir demo →</a>
+        <a class="btn" href="#p1">Ver âmbito</a>
+      </div>
+    </div>
+
+    <div class="prod">
+      <div class="top">
+        <div class="ico" style="background:#2f6b34">YT</div>
+        <div>
+          <div class="tag">Indústria · âncora</div>
+          <h3 style="margin:0">YobaTrace</h3>
+        </div>
+      </div>
+      <p>Rastreabilidade de lote de semente: do talhão ao saco, com qualidade, tratamento e rastreio inverso em segundos.</p>
+      <div class="meta"><span><b>3,5–5 M</b> Kz piloto</span><span><b>6–8 sem.</b></span><span>Agro-indústria</span></div>
+      <div class="go">
+        <a class="btn primary" href="02-yobatrace/index.html">Abrir demo →</a>
+        <a class="btn" href="#p2">Ver âmbito</a>
+      </div>
+    </div>
+
+    <div class="prod">
+      <div class="top">
+        <div class="ico" style="background:#8a4b12">VR</div>
+        <div>
+          <div class="tag">Distribuição · volume</div>
+          <h3 style="margin:0">Vasilhame &amp; Rotas</h3>
+        </div>
+      </div>
+      <p>Garrafas retornáveis, rotas de entrega e recolha, crédito a grossistas. Cada garrafa perdida tem um preço.</p>
+      <div class="meta"><span><b>900 mil</b> Kz setup</span><span><b>10 dias</b></span><span>Bebidas · FMCG</span></div>
+      <div class="go">
+        <a class="btn primary" href="03-vasilhame/index.html">Abrir demo →</a>
+        <a class="btn" href="#p3">Ver âmbito</a>
+      </div>
+    </div>
+
+    <div class="prod">
+      <div class="top">
+        <div class="ico" style="background:#1e4b74">PMS</div>
+        <div>
+          <div class="tag">Hotelaria · ticket alto</div>
+          <h3 style="margin:0">PMS Hotel</h3>
+        </div>
+      </div>
+      <p>Reservas, ocupação, check-in, folio e comissões de canais. O número que abre a conversa: quanto pagou às OTAs.</p>
+      <div class="meta"><span><b>1,2 M</b> Kz setup</span><span><b>15 dias</b></span><span>Hotéis e resorts</span></div>
+      <div class="go">
+        <a class="btn primary" href="04-hotel/index.html">Abrir demo →</a>
+        <a class="btn" href="#p4">Ver âmbito</a>
+      </div>
+    </div>
+
+    <div class="prod">
+      <div class="top">
+        <div class="ico" style="background:#0f5f6b">POS</div>
+        <div>
+          <div class="tag">Retalho · volume</div>
+          <h3 style="margin:0">POS Retalho</h3>
+        </div>
+      </div>
+      <p>Caixa rápida, stock com margem por artigo e conta-corrente de clientes. Entra pela dor do fiado, fica pelo stock.</p>
+      <div class="meta"><span><b>550 mil</b> Kz setup</span><span><b>5 dias</b></span><span>Mercearias e lojas</span></div>
+      <div class="go">
+        <a class="btn primary" href="05-pos/index.html">Abrir demo →</a>
+        <a class="btn" href="#p5">Ver âmbito</a>
+      </div>
+    </div>
+
+    <div class="prod" style="opacity:.72">
+      <div class="top">
+        <div class="ico" style="background:#6b6b64">＋</div>
+        <div>
+          <div class="tag">Em preparação</div>
+          <h3 style="margin:0">Clínica · Escola · TMS</h3>
+        </div>
+      </div>
+      <p>Três verticais desenhados mas ainda não construídos. Só avançam depois de dois pedidos confirmados — para não dispersar.</p>
+      <div class="meta"><span>Sem demo</span><span>Sem preço fechado</span></div>
+      <div class="go">
+        <span class="muted small">Detalhe no catálogo comercial · documento à parte</span>
+      </div>
+    </div>
+
+  </div>
+
+  <h2 style="margin-top:46px;font-size:17px">Âmbito resumido</h2>
+
+  <div id="p1" class="card" style="margin-top:12px"><div class="card-b">
+    <b>Conformidade 2027.</b> Diagnóstico fiscal-digital, instalação de software certificado, migração de clientes/artigos/saldos, séries e numeração, formação em 2 sessões, 2 visitas de acompanhamento, dossiê para o contabilista.
+    <span class="muted">Não inclui contabilidade, recuperação sem exportação, desenvolvimento à medida, hardware.</span>
+  </div></div>
+
+  <div id="p2" class="card" style="margin-top:10px"><div class="card-b">
+    <b>YobaTrace.</b> Diagnóstico pago, piloto numa unidade (recepção → secagem → limpeza → tratamento → qualidade → ensaque → armazém), código único de lote, laudo com bloqueio automático, etiqueta, stock por lote, rastreio inverso.
+    <span class="muted">Não inclui distribuição e crédito ao produtor (fase 3), contabilidade, RH.</span>
+  </div></div>
+
+  <div id="p3" class="card" style="margin-top:10px"><div class="card-b">
+    <b>Vasilhame &amp; Rotas.</b> Saldo de vasilhame por cliente, devoluções, quebras, valor em risco, planeamento de rota, check-in no cliente, prova de entrega, POS móvel, conta-corrente e crédito.
+    <span class="muted">Não inclui produção, contabilidade, gestão de frota própria.</span>
+  </div></div>
+
+  <div id="p4" class="card" style="margin-top:10px"><div class="card-b">
+    <b>PMS Hotel.</b> Calendário de ocupação, disponibilidade sem overbooking, check-in/out, folio, consumos, facturação, análise de canais e comissões, POS de restaurante.
+    <span class="muted">Não inclui integração automática com OTAs (fase 2), contabilidade, RH.</span>
+  </div></div>
+
+  <div id="p5" class="card" style="margin-top:10px"><div class="card-b">
+    <b>POS Retalho.</b> Caixa com vários pagamentos e talão, stock com custo e margem por artigo, alerta de reposição, conta-corrente de clientes com aging e recebimentos.
+    <span class="muted">Não inclui compras e fornecedores (fase 2), contabilidade, multicaixa físico, leitor de código de barras.</span>
+  </div></div>
+
+  <div class="foot">
+    <b>Como usar.</b> Abra qualquer demo e prima <b>F11</b> para ecrã inteiro. O botão <i>Modo apresentação</i> esconde o menu.
+    Os dados são fictícios e ficam guardados no navegador; <i>Reiniciar demonstração</i> repõe tudo.
+    <br>
+    <b>O que está a ser vendido.</b> Não é software. É o número: facturas devolvidas, garrafas perdidas, comissões pagas, horas de rastreio.
+    Cada demo calcula esse número com os dados do cliente.
+  </div>
+
+</div>
+</body>
+</html>
